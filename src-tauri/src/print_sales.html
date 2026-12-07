@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>売上明細</title>
+<style>
+  /* 売上明細は自分で読むもの。大きめの文字にする */
+  @page { size: A4 portrait; margin: 14mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 13pt; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4mm; }
+  h1 { font-size: 22pt; margin: 0; letter-spacing: 0.2em; }
+  .meta { text-align: right; font-size: 12pt; line-height: 1.5; }
+  .sum { display: flex; border: 0.4mm solid #000; margin-bottom: 5mm; }
+  .sum > div { flex: 1; display: flex; flex-direction: column; align-items: flex-end; padding: 1.5mm 3mm; border-left: 0.3mm solid #000; }
+  .sum > div:first-child { border-left: none; }
+  .sum span { font-size: 10pt; }
+  .sum b { font-size: 15pt; font-variant-numeric: tabular-nums; }
+  .sum .grand b { font-size: 18pt; }
+  .note { break-inside: avoid; margin-bottom: 4mm; }
+  .nh { display: flex; gap: 5mm; align-items: baseline; padding: 1mm 2mm; background: #eee; border-bottom: 0.4mm solid #000; }
+  .nh b { margin-left: auto; font-size: 14pt; font-variant-numeric: tabular-nums; }
+  .nh .st { font-size: 11pt; }
+  .nh .who { font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  td { padding: 1mm 2mm; border-bottom: 0.2mm solid #999; overflow-wrap: anywhere; }
+  td.name { width: auto; }
+  td.n { width: 30mm; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+</style>
+</head>
+<body>
+{{HEAD}}
+{{BODY}}
+</body>
+</html>

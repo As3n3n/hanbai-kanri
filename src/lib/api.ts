@@ -123,6 +123,90 @@ export type Opening = {
   paid_on: string | null
 }
 
+export type Note = {
+  id: number
+  number: string
+  customer_code: string
+  customer_name: string
+  honorific: string
+  date: string
+  due_date: string | null
+  tax_rate: number
+  subtotal: number
+  tax: number
+  total: number
+  invoice_id: number | null
+  lines: Line[]
+}
+export type EstimateDraft = {
+  customer_code: string
+  customer_name: string
+  honorific: string
+  date: string
+  due_date: string | null
+  valid_until: string | null
+  note: string
+  lines: Line[]
+}
+export type Estimate = EstimateDraft & {
+  id: number
+  number: string
+  tax_rate: number
+  subtotal: number
+  tax: number
+  total: number
+}
+export type SlipKind = 'delivery' | 'estimate' | 'invoice' | 'payment'
+export type Slip = {
+  kind: SlipKind
+  id: number
+  number: string
+  date: string
+  customer_code: string
+  customer_name: string
+  total: number
+  status: string
+  editable: boolean
+}
+export type Range = { from: string; to: string }
+export type SalesNote = {
+  id: number
+  number: string
+  date: string
+  customer_name: string
+  subtotal: number
+  tax: number
+  total: number
+  status: string
+  lines: Line[]
+}
+export type SalesReport = {
+  from: string
+  to: string
+  customer_name: string
+  notes: SalesNote[]
+  count: number
+  subtotal: number
+  tax: number
+  total: number
+}
+export type ProductRow = {
+  note_id: number
+  date: string
+  number: string
+  customer_name: string
+  quantity: number
+  unit: string
+  price: number
+  amount: number
+  note: string
+}
+export type NoteRow = { date: string; number: string; subtotal: number; tax: number; total: number }
+export type InvoiceDetail = { invoice: Invoice; notes: NoteRow[] }
+
+export type PrinterInfo = { selected: string | null; printers: string[] }
+export type BackupEntry = { path: string; when: string; reason: string; size_kb: number }
+
 export const api = {
   appInfo: () => invoke<AppInfo>('app_info'),
 
@@ -174,6 +258,30 @@ export const api = {
     invoke<Recorded>('payment_record', { invoiceId, date, amount, fee }),
   paymentCancel: (id: number) => invoke<void>('payment_cancel', { id }),
 
+  // 納品書を直す・消す
+  deliveryLoad: (id: number) => invoke<Note>('delivery_load', { id }),
+  deliveryUpdate: (id: number, draft: Draft) => invoke<Saved>('delivery_update', { id, draft }),
+  deliveryDelete: (id: number) => invoke<void>('delivery_delete', { id }),
+
+  // 見積書
+  estimateSave: (draft: EstimateDraft) => invoke<Saved>('estimate_save', { draft }),
+  estimateUpdate: (id: number, draft: EstimateDraft) => invoke<Saved>('estimate_update', { id, draft }),
+  estimateLoad: (id: number) => invoke<Estimate>('estimate_load', { id }),
+  estimateDelete: (id: number) => invoke<void>('estimate_delete', { id }),
+  estimatePrint: (id: number, toPdf: boolean) => invoke<string>('estimate_print', { id, toPdf }),
+
+  // 前の伝票・売上明細
+  invoiceLoad: (id: number) => invoke<InvoiceDetail>('invoice_load', { id }),
+  periodPreset: (which: 'this' | 'last' | 'year') => invoke<Range>('period_preset', { which }),
+  slipsSearch: (kind: SlipKind, customerCode: string | null, from: string, to: string) =>
+    invoke<Slip[]>('slips_search', { kind, customerCode, from, to }),
+  salesReport: (customerCode: string | null, from: string, to: string) =>
+    invoke<SalesReport>('sales_report', { customerCode, from, to }),
+  salesPrint: (customerCode: string | null, from: string, to: string, toPdf: boolean) =>
+    invoke<string>('sales_print', { customerCode, from, to, toPdf }),
+  productHistory: (productCode: string, from: string, to: string) =>
+    invoke<ProductRow[]>('product_history', { productCode, from, to }),
+
   // 管理者
   importPickFile: () => invoke<string | null>('import_pick_file'),
   importLedger: (kind: 'products' | 'customers', path: string) =>
@@ -200,6 +308,16 @@ export const api = {
     invoke<void>('shipping_table_save', { effectiveFrom, tiers }),
   shippingTableDelete: (id: number) => invoke<void>('shipping_table_delete', { id }),
   invoicesRecent: () => invoke<Invoice[]>('invoices_recent'),
+  uiZoomGet: () => invoke<number>('ui_zoom_get'),
+  uiZoomSet: (percent: number) => invoke<void>('ui_zoom_set', { percent }),
+  printersList: () => invoke<PrinterInfo>('printers_list'),
+  printerSet: (name: string | null) => invoke<void>('printer_set', { name }),
+  backupsList: () => invoke<BackupEntry[]>('backups_list'),
+  backupPickFile: () => invoke<string | null>('backup_pick_file'),
+  backupRestore: (path: string) => invoke<string>('backup_restore', { path }),
+  extraBackupDirGet: () => invoke<string | null>('extra_backup_dir_get'),
+  extraBackupDirPick: () => invoke<string | null>('extra_backup_dir_pick'),
+  extraBackupDirClear: () => invoke<void>('extra_backup_dir_clear'),
   paymentsRecent: () => invoke<Payment[]>('payments_recent'),
   openingsList: () => invoke<Opening[]>('openings_list'),
   openingSet: (customerCode: string, amount: number, date: string) =>

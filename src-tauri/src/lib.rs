@@ -4,8 +4,11 @@ mod billing;
 mod commands;
 mod db;
 mod delivery;
+mod estimate;
+mod history;
 mod import;
 mod ledger;
+mod maintenance;
 mod money;
 mod numbering;
 mod payment;
@@ -205,7 +208,11 @@ pub fn run() {
             if let Err(e) = state.backup(backup::Reason::Startup) {
                 log::error!("起動時のバックアップに失敗: {e}");
             }
+            let zoom = maintenance::zoom(&state.db.lock().unwrap()).unwrap_or(100);
             app.manage(state);
+            if zoom != 100 {
+                commands::apply_zoom(app.handle(), zoom);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -238,6 +245,20 @@ pub fn run() {
             commands::unpaid_invoices,
             commands::payment_record,
             commands::payment_cancel,
+            commands::delivery_load,
+            commands::delivery_update,
+            commands::delivery_delete,
+            commands::estimate_save,
+            commands::estimate_update,
+            commands::estimate_load,
+            commands::estimate_delete,
+            commands::estimate_print,
+            commands::invoice_load,
+            commands::period_preset,
+            commands::slips_search,
+            commands::sales_report,
+            commands::sales_print,
+            commands::product_history,
             commands::import_pick_file,
             commands::import_ledger,
             commands::reviews_list,
@@ -262,6 +283,16 @@ pub fn run() {
             commands::payments_recent,
             commands::openings_list,
             commands::opening_set,
+            commands::ui_zoom_get,
+            commands::ui_zoom_set,
+            commands::printers_list,
+            commands::printer_set,
+            commands::backups_list,
+            commands::backup_pick_file,
+            commands::backup_restore,
+            commands::extra_backup_dir_get,
+            commands::extra_backup_dir_pick,
+            commands::extra_backup_dir_clear,
             updater::check_update,
             updater::install_update,
         ])

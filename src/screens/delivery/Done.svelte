@@ -7,14 +7,25 @@
     saved,
     onAgain,
     onHome,
-  }: { saved: Saved & { toPdf: boolean }; onAgain: () => void; onHome: () => void } = $props()
+    homeLabel = 'ホームにもどる',
+    what = '納品書',
+    print: printFn = (id, toPdf) => api.deliveryPrint(id, toPdf),
+  }: {
+    saved: Saved & { toPdf: boolean }
+    onAgain: () => void
+    onHome: () => void
+    homeLabel?: string
+    /** 納品書・見積書 */
+    what?: string
+    print?: (id: number, toPdf: boolean) => Promise<string>
+  } = $props()
 
   let status = $state<{ busy: boolean; ok: boolean; text: string }>({ busy: true, ok: false, text: '' })
 
   async function print(toPdf: boolean) {
     status = { busy: true, ok: false, text: toPdf ? 'PDF をつくっています…' : '印刷しています…' }
     try {
-      await api.deliveryPrint(saved.id, toPdf)
+      await printFn(saved.id, toPdf)
       status = { busy: false, ok: true, text: toPdf ? 'PDF を開きました' : '印刷しました' }
     } catch (e) {
       status = { busy: false, ok: false, text: errorText(e) }
@@ -26,7 +37,7 @@
 
 <main class="stack">
   <div class="card saved">
-    <div>納品書 <strong>{saved.number}</strong> を保存しました。</div>
+    <div>{what} <strong>{saved.number}</strong> を保存しました。</div>
   </div>
   <div class="card status" class:ok={status.ok} class:ng={!status.busy && !status.ok}>
     {#if !status.busy && !status.ok}<div class="mark">印刷できませんでした</div>{/if}
@@ -37,8 +48,8 @@
     <button class="btn big" disabled={status.busy} onclick={() => print(true)}>画面で見る（PDF）</button>
   </div>
   <div class="row">
-    <button class="btn big primary" onclick={onAgain}>続けて次の納品書をつくる</button>
-    <button class="btn big" onclick={onHome}>ホームにもどる</button>
+    <button class="btn big primary" onclick={onAgain}>続けて次の{what}をつくる</button>
+    <button class="btn big" onclick={onHome}>{homeLabel}</button>
   </div>
 </main>
 

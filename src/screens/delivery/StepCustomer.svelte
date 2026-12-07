@@ -1,9 +1,23 @@
 <script lang="ts">
   // 1. 得意先を選ぶ：お得意様を大きいボタンで。「ほかの得意先」で全部の一覧（名前で検索）
+  //  見積書では「台帳にない名前を書く」、売上明細・伝票さがしでは「全部の得意先」も出せる
   import { onMount } from 'svelte'
   import { api, errorText, type Customer } from '../../lib/api'
 
-  let { onPick }: { onPick: (c: Customer) => void } = $props()
+  let {
+    onPick,
+    lead = 'どこの納品書ですか？',
+    onFreeName,
+    onAll,
+  }: {
+    onPick: (c: Customer) => void
+    lead?: string
+    onFreeName?: (name: string) => void
+    onAll?: () => void
+  } = $props()
+
+  let writing = $state(false)
+  let freeName = $state('')
 
   let favorites = $state<Customer[]>([])
   let showAll = $state(false)
@@ -39,8 +53,22 @@
       <p>得意先台帳がまだ入っていません。</p>
       <p>管理者メニューの「台帳の取り込み」から入れてください。</p>
     </div>
+  {:else if writing && onFreeName}
+    <div class="stack free">
+      <label>
+        <span class="label">見積先の名前（台帳にない名前）</span>
+        <input class="input" bind:value={freeName} placeholder="例：〇〇呉服店" {@attach (el) => el.focus()} />
+      </label>
+      <div class="row2">
+        <button class="btn" onclick={() => (writing = false)}>やめる</button>
+        <button class="btn primary" disabled={!freeName.trim()} onclick={() => onFreeName(freeName.trim())}>この名前で次へ</button>
+      </div>
+    </div>
   {:else if !showAll}
-    <p class="lead">どこの納品書ですか？</p>
+    <p class="lead">{lead}</p>
+    {#if onAll}
+      <button class="btn big primary all" onclick={onAll}>全部の得意先</button>
+    {/if}
     <div class="favorites">
       {#each favorites as c (c.code)}
         <button class="btn big fav" onclick={() => onPick(c)}>
@@ -49,6 +77,9 @@
       {/each}
     </div>
     <button class="btn big other" onclick={() => (showAll = true)}>ほかの得意先</button>
+    {#if onFreeName}
+      <button class="btn big other" onclick={() => (writing = true)}>台帳にない名前を書く</button>
+    {/if}
   {:else}
     <div class="search">
       <label class="grow">
@@ -58,6 +89,8 @@
       {#if favorites.length > 0}
         <button class="btn" onclick={() => (showAll = false)}>お得意様にもどる</button>
       {/if}
+      {#if onAll}<button class="btn primary" onclick={onAll}>全部の得意先</button>{/if}
+      {#if onFreeName}<button class="btn" onclick={() => (writing = true)}>台帳にない名前</button>{/if}
     </div>
     <div class="list stack">
       {#each all as c (c.code)}
@@ -95,6 +128,15 @@
     margin-top: 28px;
     width: 100%;
     background: var(--card);
+  }
+  .all {
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .row2 {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 20px;
   }
   .search {
     display: flex;

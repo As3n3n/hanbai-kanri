@@ -7,6 +7,8 @@ pub const ADMIN_PASSWORD_HASH: &str = "admin_password_hash";
 pub const EXTRA_BACKUP_DIR: &str = "extra_backup_dir";
 /// 印刷に使うプリンタ名（空なら既定のプリンタ）
 pub const PRINTER_NAME: &str = "printer_name";
+/// 画面の拡大率（％。100〜200）
+pub const UI_ZOOM: &str = "ui_zoom";
 /// 自社情報（帳票に差し込む）
 pub const COMPANY_NAME: &str = "company.name";
 pub const COMPANY_POSTAL: &str = "company.postal";

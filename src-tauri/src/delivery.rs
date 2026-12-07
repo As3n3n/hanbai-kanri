@@ -133,16 +133,26 @@ pub struct Saved {
     pub number: String,
 }
 
-/// 納品書を保存する。番号はここで取る
-pub fn save(conn: &mut Connection, draft: &Draft) -> Result<Saved, String> {
+/// 保存の前の確認。得意先（台帳）と金額を返す
+fn validate(conn: &Connection, draft: &Draft) -> Result<(ledger::Customer, Totals), String> {
     check_date(&draft.date, "日付")?;
     if let Some(d) = &draft.due_date {
         check_date(d, "納品期日")?;
     }
-    if !draft.lines.iter().any(|l| l.kind != "memo") {
+    check_lines(&draft.lines)?;
+    let customer = ledger::get_customer(conn, &draft.customer_code)
+        .map_err(|e| e.to_string())?
+        .ok_or("得意先が台帳にありません")?;
+    let t = totals(conn, &draft.date, &draft.lines).map_err(|e| e.to_string())?;
+    Ok((customer, t))
+}
+
+/// 行の確認（見積書と共通）
+pub fn check_lines(lines: &[Line]) -> Result<(), String> {
+    if !lines.iter().any(|l| l.kind != "memo") {
         return Err("商品が 1 行もありません".into());
     }
-    for (i, l) in draft.lines.iter().enumerate() {
+    for (i, l) in lines.iter().enumerate() {
         if !matches!(l.kind.as_str(), "product" | "manual" | "memo" | "shipping") {
             return Err(format!("{} 行目の種類が正しくありません", i + 1));
         }
@@ -150,12 +160,80 @@ pub fn save(conn: &mut Connection, draft: &Draft) -> Result<Saved, String> {
             return Err(format!("{} 行目の品名が空です", i + 1));
         }
     }
-    let customer = ledger::get_customer(conn, &draft.customer_code)
-        .map_err(|e| e.to_string())?
-        .ok_or("得意先が台帳にありません")?;
-    let t = totals(conn, &draft.date, &draft.lines).map_err(|e| e.to_string())?;
-    let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    Ok(())
+}
 
+/// 行を書き込む（見積書と共通。table は delivery_lines / estimate_lines、owner は note_id / estimate_id）
+pub fn insert_lines(
+    conn: &Connection,
+    table: &str,
+    owner: &str,
+    id: i64,
+    lines: &[Line],
+) -> rusqlite::Result<()> {
+    conn.execute(&format!("DELETE FROM {table} WHERE {owner} = ?1"), [id])?;
+    for (i, l) in lines.iter().enumerate() {
+        let (quantity, price) = if l.kind == "memo" {
+            (0, 0)
+        } else {
+            (l.quantity, l.price)
+        };
+        conn.execute(
+            &format!(
+                "INSERT INTO {table} ({owner}, line_no, kind, product_code, name, unit,
+                   quantity, price, amount, note)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"
+            ),
+            params![
+                id,
+                i as i64 + 1,
+                l.kind,
+                l.product_code.trim(),
+                l.name.trim(),
+                l.unit.trim(),
+                quantity,
+                price,
+                l.amount(),
+                l.note.trim()
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// 行を読み出す（見積書と共通）
+pub fn load_lines(
+    conn: &Connection,
+    table: &str,
+    owner: &str,
+    id: i64,
+) -> rusqlite::Result<Vec<Line>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT kind, product_code, name, unit, quantity, price, note
+         FROM {table} WHERE {owner} = ?1 ORDER BY line_no"
+    ))?;
+    let rows = stmt.query_map([id], |r| {
+        Ok(Line {
+            kind: r.get(0)?,
+            product_code: r.get(1)?,
+            name: r.get(2)?,
+            unit: r.get(3)?,
+            quantity: r.get(4)?,
+            price: r.get(5)?,
+            note: r.get(6)?,
+        })
+    })?;
+    rows.collect()
+}
+
+pub fn now() -> String {
+    chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string()
+}
+
+/// 納品書を保存する。番号はここで取る
+pub fn save(conn: &mut Connection, draft: &Draft) -> Result<Saved, String> {
+    let (customer, t) = validate(conn, draft)?;
+    let now = now();
     let tx = conn.transaction().map_err(|e| e.to_string())?;
     let number = numbering::take(&tx, "delivery").map_err(|e| e.to_string())?;
     tx.execute(
@@ -178,33 +256,66 @@ pub fn save(conn: &mut Connection, draft: &Draft) -> Result<Saved, String> {
     )
     .map_err(|e| e.to_string())?;
     let id = tx.last_insert_rowid();
-    for (i, l) in draft.lines.iter().enumerate() {
-        let (quantity, price) = if l.kind == "memo" {
-            (0, 0)
-        } else {
-            (l.quantity, l.price)
-        };
-        tx.execute(
-            "INSERT INTO delivery_lines (note_id, line_no, kind, product_code, name, unit,
-               quantity, price, amount, note)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-            params![
-                id,
-                i as i64 + 1,
-                l.kind,
-                l.product_code.trim(),
-                l.name.trim(),
-                l.unit.trim(),
-                quantity,
-                price,
-                l.amount(),
-                l.note.trim()
-            ],
-        )
-        .map_err(|e| e.to_string())?;
-    }
+    insert_lines(&tx, "delivery_lines", "note_id", id, &draft.lines).map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
     Ok(Saved { id, number })
+}
+
+/// 請求済み（合計請求書に入っている）なら断る
+fn check_unbilled(conn: &Connection, id: i64) -> Result<String, String> {
+    let row: Option<(String, Option<i64>)> = conn
+        .query_row(
+            "SELECT number, invoice_id FROM delivery_notes WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    match row {
+        None => Err("納品書が見つかりません".into()),
+        Some((_, Some(_))) => Err(
+            "この納品書は請求済み（合計請求書に入っています）です。先に締めを取り消す必要があります"
+                .into(),
+        ),
+        Some((number, None)) => Ok(number),
+    }
+}
+
+/// 納品書を直す（番号はそのまま）。請求済みなら断る
+pub fn update(conn: &mut Connection, id: i64, draft: &Draft) -> Result<Saved, String> {
+    let number = check_unbilled(conn, id)?;
+    let (customer, t) = validate(conn, draft)?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    tx.execute(
+        "UPDATE delivery_notes SET customer_code = ?2, customer_name = ?3, honorific = ?4,
+           date = ?5, due_date = ?6, tax_rate = ?7, subtotal = ?8, tax = ?9, total = ?10,
+           updated_at = ?11 WHERE id = ?1",
+        params![
+            id,
+            customer.code,
+            customer.name,
+            customer.honorific,
+            draft.date,
+            draft.due_date,
+            t.tax_rate,
+            t.subtotal,
+            t.tax,
+            t.total,
+            now()
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    insert_lines(&tx, "delivery_lines", "note_id", id, &draft.lines).map_err(|e| e.to_string())?;
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(Saved { id, number })
+}
+
+/// 納品書を消す（番号は欠番）。請求済みなら断る
+pub fn delete(conn: &Connection, id: i64) -> Result<(), String> {
+    check_unbilled(conn, id)?;
+    conn.execute("DELETE FROM delivery_notes WHERE id = ?1", [id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -220,6 +331,7 @@ pub struct Note {
     pub subtotal: i64,
     pub tax: i64,
     pub total: i64,
+    pub invoice_id: Option<i64>,
     pub lines: Vec<Line>,
 }
 
@@ -227,7 +339,7 @@ pub fn load(conn: &Connection, id: i64) -> rusqlite::Result<Option<Note>> {
     let note = conn
         .query_row(
             "SELECT id, number, customer_code, customer_name, honorific, date, due_date,
-                    tax_rate, subtotal, tax, total
+                    tax_rate, subtotal, tax, total, invoice_id
              FROM delivery_notes WHERE id = ?1",
             [id],
             |r| {
@@ -243,6 +355,7 @@ pub fn load(conn: &Connection, id: i64) -> rusqlite::Result<Option<Note>> {
                     subtotal: r.get(8)?,
                     tax: r.get(9)?,
                     total: r.get(10)?,
+                    invoice_id: r.get(11)?,
                     lines: Vec::new(),
                 })
             },
@@ -251,23 +364,7 @@ pub fn load(conn: &Connection, id: i64) -> rusqlite::Result<Option<Note>> {
     let Some(mut note) = note else {
         return Ok(None);
     };
-    let mut stmt = conn.prepare(
-        "SELECT kind, product_code, name, unit, quantity, price, note
-         FROM delivery_lines WHERE note_id = ?1 ORDER BY line_no",
-    )?;
-    note.lines = stmt
-        .query_map([id], |r| {
-            Ok(Line {
-                kind: r.get(0)?,
-                product_code: r.get(1)?,
-                name: r.get(2)?,
-                unit: r.get(3)?,
-                quantity: r.get(4)?,
-                price: r.get(5)?,
-                note: r.get(6)?,
-            })
-        })?
-        .collect::<rusqlite::Result<Vec<_>>>()?;
+    note.lines = load_lines(conn, "delivery_lines", "note_id", id)?;
     Ok(Some(note))
 }
 
@@ -624,6 +721,29 @@ mod tests {
             (n.lines[0].name.as_str(), n.lines[0].price),
             ("ダミー101", 1_000)
         );
+    }
+
+    #[test]
+    fn update_keeps_number_and_refuses_billed() {
+        let mut conn = setup();
+        let mut draft = Draft {
+            customer_code: "008".into(),
+            date: "2026-11-10".into(),
+            due_date: None,
+            lines: vec![line("product", "101", 1, 1_000)],
+        };
+        let a = save(&mut conn, &draft).unwrap();
+        draft.lines.push(line("product", "101", 2, 1_000));
+        let b = update(&mut conn, a.id, &draft).unwrap();
+        assert_eq!(b.number, a.number);
+        let n = load(&conn, a.id).unwrap().unwrap();
+        assert_eq!((n.lines.len(), n.subtotal, n.tax), (2, 3_000, 300));
+
+        crate::billing::create(&mut conn, "2026-11-20", &["008".into()]).unwrap();
+        let err = update(&mut conn, a.id, &draft).unwrap_err();
+        assert!(err.contains("先に締めを取り消す"));
+        assert!(delete(&conn, a.id).is_err());
+        assert!(update(&mut conn, 999, &draft).is_err());
     }
 
     #[test]

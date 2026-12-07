@@ -15,7 +15,8 @@
     customer,
     lines = $bindable(),
     onNext,
-  }: { customer: Customer; date: string; lines: Line[]; onNext: () => void } = $props()
+    nextLabel = '次へ（送料）',
+  }: { customer: Customer; date: string; lines: Line[]; onNext: () => void; nextLabel?: string } = $props()
 
   type Mode =
     | { kind: 'main' }
@@ -234,7 +235,7 @@
           disabled={!lines.some((l) => l.kind !== 'memo')}
           onclick={onNext}
         >
-          次へ（送料）
+          {nextLabel}
         </button>
       </section>
     </div>

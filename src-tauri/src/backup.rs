@@ -18,6 +18,7 @@ pub enum Reason {
     BeforeUpdate,
     BeforeMigration,
     BeforeImport,
+    BeforeRestore,
     Manual,
 }
 
@@ -29,6 +30,7 @@ impl Reason {
             Reason::BeforeUpdate => "before-update",
             Reason::BeforeMigration => "before-migration",
             Reason::BeforeImport => "before-import",
+            Reason::BeforeRestore => "before-restore",
             Reason::Manual => "manual",
         }
     }

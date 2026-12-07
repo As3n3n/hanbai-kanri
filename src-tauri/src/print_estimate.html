@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>御見積書</title>
+<style>
+  /* 帳票は受け取る側が読むもの。罫線は紙の上なので使ってよい（画面の UI ルールとは別） */
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 10pt; }
+  .sheet { width: 210mm; height: 297mm; padding: 14mm 14mm 12mm; display: flex; flex-direction: column; gap: 3mm; overflow: hidden; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+
+  .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  h1 { font-size: 22pt; letter-spacing: 0.4em; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
+  .meta { text-align: right; font-size: 10pt; line-height: 1.5; }
+
+  .parties { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
+  .to { width: 92mm; padding-top: 2mm; }
+  .addr { font-size: 9.5pt; line-height: 1.4; }
+  .to-name { font-size: 15pt; margin-top: 2mm; padding-bottom: 1mm; border-bottom: 0.3mm solid #000; }
+  .to-name .hon { font-size: 12pt; margin-left: 2mm; }
+  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 2mm; }
+  .from { font-size: 9pt; line-height: 1.45; text-align: right; }
+  .from-name { font-size: 12pt; font-weight: bold; }
+  /* ハンコ枠 3 つ */
+  .stamps { display: flex; }
+  .stamps div { width: 20mm; height: 20mm; border: 0.3mm solid #000; margin-left: -0.3mm; }
+  .lead { font-size: 10pt; }
+
+  .summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+  .amount { display: flex; align-items: baseline; gap: 6mm; width: 110mm; padding: 2mm 4mm; border: 0.5mm solid #000; }
+  .amount span { font-size: 11pt; }
+  .amount b { font-size: 17pt; font-variant-numeric: tabular-nums; }
+  .amount small { font-size: 8.5pt; }
+  .terms { font-size: 10pt; line-height: 1.6; text-align: right; }
+  .terms span { margin-right: 3mm; font-size: 9pt; }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }
+  th, td { border: 0.25mm solid #000; padding: 0 1.3mm; height: 6.6mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th { background: #eee; font-weight: normal; text-align: center; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.c { text-align: center; }
+  td.note { font-size: 8pt; }
+  td.memo { padding-left: 4mm; }
+
+  .totals { display: flex; justify-content: flex-end; }
+  .totals > div { display: flex; flex-direction: column; align-items: flex-end; border: 0.25mm solid #000; margin-left: -0.25mm; padding: 0.6mm 3mm; min-width: 32mm; }
+  .totals span { font-size: 8pt; }
+  .totals b { font-size: 11pt; font-weight: normal; font-variant-numeric: tabular-nums; }
+  .totals .grand b { font-size: 13pt; font-weight: bold; }
+  .totals.cont { font-size: 9pt; }
+  .remarks { border: 0.25mm solid #000; padding: 1.5mm 3mm; font-size: 9.5pt; min-height: 14mm; }
+  .remarks span { font-size: 8pt; display: block; }
+</style>
+</head>
+<body>
+{{SHEETS}}
+</body>
+</html>

@@ -14,6 +14,8 @@
   import MemoTemplates from './MemoTemplates.svelte'
   import Openings from './Openings.svelte'
   import Cancellations from './Cancellations.svelte'
+  import Display from './Display.svelte'
+  import Restore from './Restore.svelte'
 
   let { onClose, onUpdateFound }: { onClose: () => void; onUpdateFound: (u: UpdateInfo) => void } = $props()
 
@@ -37,6 +39,8 @@
     { key: 'memos', label: 'メモ定型文・分類の名前' },
     { key: 'openings', label: '開始残高' },
     { key: 'cancel', label: '締め・入金の取り消し' },
+    { key: 'display', label: '画面の大きさ・プリンタ' },
+    { key: 'restore', label: 'バックアップ（もどす・保存先）' },
   ]
 
   async function refresh() {
@@ -122,6 +126,10 @@
   <Openings onBack={closeSub} />
 {:else if sub === 'cancel'}
   <Cancellations onBack={closeSub} />
+{:else if sub === 'display'}
+  <Display onBack={closeSub} />
+{:else if sub === 'restore'}
+  <Restore onBack={closeSub} />
 {:else}
 <ScreenHeader title="管理者メニュー" onBack={close} backLabel="とじる" />
 <main class="stack">

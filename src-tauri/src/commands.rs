@@ -10,7 +10,10 @@ use tauri_plugin_opener::OpenerExt;
 use crate::delivery::{self, Draft, Line};
 use crate::ledger::{self, Customer, Product};
 use crate::money::{self, ShippingTier};
-use crate::{backup, billing, import, numbering, payment, print, settings, AppState, CmdResult};
+use crate::{
+    backup, billing, estimate, history, import, maintenance, numbering, payment, print, settings,
+    AppState, CmdResult,
+};
 
 fn e(x: impl ToString) -> String {
     x.to_string()
@@ -426,6 +429,169 @@ pub fn shipping_table_delete(state: State<AppState>, id: i64) -> CmdResult<()> {
     money::delete_shipping_table(&state.db.lock().unwrap(), id)
 }
 
+// ---------------- 納品書を直す・消す ----------------
+
+#[tauri::command]
+pub fn delivery_load(state: State<AppState>, id: i64) -> CmdResult<delivery::Note> {
+    delivery::load(&state.db.lock().unwrap(), id)
+        .map_err(e)?
+        .ok_or_else(|| "納品書が見つかりません".into())
+}
+
+#[tauri::command]
+pub fn delivery_update(
+    state: State<AppState>,
+    id: i64,
+    draft: Draft,
+) -> CmdResult<delivery::Saved> {
+    delivery::update(&mut state.db.lock().unwrap(), id, &draft)
+}
+
+#[tauri::command]
+pub fn delivery_delete(state: State<AppState>, id: i64) -> CmdResult<()> {
+    delivery::delete(&state.db.lock().unwrap(), id)
+}
+
+// ---------------- 見積書 ----------------
+
+#[tauri::command]
+pub fn estimate_save(state: State<AppState>, draft: estimate::Draft) -> CmdResult<delivery::Saved> {
+    estimate::save(&mut state.db.lock().unwrap(), &draft)
+}
+
+#[tauri::command]
+pub fn estimate_update(
+    state: State<AppState>,
+    id: i64,
+    draft: estimate::Draft,
+) -> CmdResult<delivery::Saved> {
+    estimate::update(&mut state.db.lock().unwrap(), id, &draft)
+}
+
+#[tauri::command]
+pub fn estimate_load(state: State<AppState>, id: i64) -> CmdResult<estimate::Estimate> {
+    estimate::load(&state.db.lock().unwrap(), id)
+        .map_err(e)?
+        .ok_or_else(|| "見積書が見つかりません".into())
+}
+
+#[tauri::command]
+pub fn estimate_delete(state: State<AppState>, id: i64) -> CmdResult<()> {
+    estimate::delete(&state.db.lock().unwrap(), id)
+}
+
+#[tauri::command]
+pub async fn estimate_print(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: i64,
+    to_pdf: bool,
+) -> CmdResult<String> {
+    let (html, number, printer) = {
+        let conn = state.db.lock().unwrap();
+        let est = estimate::load(&conn, id)
+            .map_err(e)?
+            .ok_or("見積書が見つかりません")?;
+        let customer = if est.customer_code.is_empty() {
+            None
+        } else {
+            ledger::get_customer(&conn, &est.customer_code).map_err(e)?
+        };
+        let company = delivery::company(&conn).map_err(e)?;
+        let printer = settings::get(&conn, settings::PRINTER_NAME).map_err(e)?;
+        (
+            estimate::render(&est, customer.as_ref(), &company),
+            est.number,
+            printer,
+        )
+    };
+    output(&app, html, &format!("見積書_{number}"), to_pdf, printer).await
+}
+
+// ---------------- 前の伝票をさがす・売上明細 ----------------
+
+#[derive(serde::Serialize)]
+pub struct InvoiceDetail {
+    invoice: billing::Invoice,
+    notes: Vec<billing::NoteRow>,
+}
+
+#[tauri::command]
+pub fn invoice_load(state: State<AppState>, id: i64) -> CmdResult<InvoiceDetail> {
+    let conn = state.db.lock().unwrap();
+    let invoice = billing::get(&conn, id)
+        .map_err(e)?
+        .ok_or("合計請求書が見つかりません")?;
+    let notes = billing::notes_of(&conn, id).map_err(e)?;
+    Ok(InvoiceDetail { invoice, notes })
+}
+
+#[tauri::command]
+pub fn period_preset(which: String) -> CmdResult<history::Range> {
+    history::preset(chrono::Local::now().date_naive(), &which)
+}
+
+#[tauri::command]
+pub fn slips_search(
+    state: State<AppState>,
+    kind: String,
+    customer_code: Option<String>,
+    from: String,
+    to: String,
+) -> CmdResult<Vec<history::Slip>> {
+    history::search(
+        &state.db.lock().unwrap(),
+        &kind,
+        customer_code.as_deref(),
+        &from,
+        &to,
+    )
+}
+
+#[tauri::command]
+pub fn sales_report(
+    state: State<AppState>,
+    customer_code: Option<String>,
+    from: String,
+    to: String,
+) -> CmdResult<history::SalesReport> {
+    history::sales(
+        &state.db.lock().unwrap(),
+        customer_code.as_deref(),
+        &from,
+        &to,
+    )
+}
+
+#[tauri::command]
+pub async fn sales_print(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    customer_code: Option<String>,
+    from: String,
+    to: String,
+    to_pdf: bool,
+) -> CmdResult<String> {
+    let (html, printer) = {
+        let conn = state.db.lock().unwrap();
+        let r = history::sales(&conn, customer_code.as_deref(), &from, &to)?;
+        let company = delivery::company(&conn).map_err(e)?;
+        let printer = settings::get(&conn, settings::PRINTER_NAME).map_err(e)?;
+        (history::render_sales(&r, &company), printer)
+    };
+    output(&app, html, "売上明細", to_pdf, printer).await
+}
+
+#[tauri::command]
+pub fn product_history(
+    state: State<AppState>,
+    product_code: String,
+    from: String,
+    to: String,
+) -> CmdResult<Vec<history::ProductRow>> {
+    history::product_history(&state.db.lock().unwrap(), &product_code, &from, &to)
+}
+
 // ---------------- 管理者：締め・入金の取り消し、開始残高 ----------------
 
 #[tauri::command]
@@ -455,4 +621,152 @@ pub fn opening_set(
 ) -> CmdResult<()> {
     state.require_admin()?;
     payment::set_opening(&state.db.lock().unwrap(), &customer_code, amount, &date)
+}
+
+// ---------------- 管理者：画面の拡大率・プリンタ・復元 ----------------
+
+/// 画面の拡大率をウィンドウに当てる
+pub fn apply_zoom(app: &AppHandle, percent: u32) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("main") {
+        if let Err(x) = w.set_zoom(percent as f64 / 100.0) {
+            log::warn!("拡大率を変えられませんでした: {x}");
+        }
+    }
+}
+
+#[tauri::command]
+pub fn ui_zoom_get(state: State<AppState>) -> CmdResult<u32> {
+    maintenance::zoom(&state.db.lock().unwrap()).map_err(e)
+}
+
+#[tauri::command]
+pub fn ui_zoom_set(app: AppHandle, state: State<AppState>, percent: u32) -> CmdResult<()> {
+    state.require_admin()?;
+    maintenance::set_zoom(&state.db.lock().unwrap(), percent)?;
+    apply_zoom(&app, percent);
+    Ok(())
+}
+
+#[derive(serde::Serialize)]
+pub struct PrinterInfo {
+    /// 印刷に使うプリンタ。None なら Windows の既定のプリンタ
+    selected: Option<String>,
+    printers: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn printers_list(state: State<'_, AppState>) -> CmdResult<PrinterInfo> {
+    state.require_admin()?;
+    let selected = settings::get(&state.db.lock().unwrap(), settings::PRINTER_NAME)
+        .map_err(e)?
+        .filter(|s| !s.trim().is_empty());
+    let printers = tauri::async_runtime::spawn_blocking(maintenance::printers)
+        .await
+        .map_err(e)??;
+    Ok(PrinterInfo { selected, printers })
+}
+
+/// name が None なら Windows の既定のプリンタを使う
+#[tauri::command]
+pub fn printer_set(state: State<AppState>, name: Option<String>) -> CmdResult<()> {
+    state.require_admin()?;
+    settings::set(
+        &state.db.lock().unwrap(),
+        settings::PRINTER_NAME,
+        name.as_deref().unwrap_or("").trim(),
+    )
+    .map_err(e)
+}
+
+#[tauri::command]
+pub fn backups_list(state: State<AppState>) -> CmdResult<Vec<maintenance::BackupEntry>> {
+    state.require_admin()?;
+    maintenance::backups(&state.backup_dir)
+}
+
+/// ほかの場所（USB メモリ・OneDrive など）のバックアップを選ぶ
+#[tauri::command]
+pub async fn backup_pick_file(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Option<String>> {
+    state.require_admin()?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("もどしたいバックアップのファイル（data-….db）を選んでください")
+        .add_filter("バックアップ", &["db"])
+        .blocking_pick_file();
+    Ok(picked
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string()))
+}
+
+/// バックアップからもどす。もどす前に今のデータもバックアップする。失敗したら今のデータにもどす
+#[tauri::command]
+pub fn backup_restore(app: AppHandle, state: State<AppState>, path: String) -> CmdResult<String> {
+    state.require_admin()?;
+    let from = PathBuf::from(&path);
+    maintenance::check_backup(&from)?;
+    let before = state.backup(backup::Reason::BeforeRestore)?;
+    let db_path = state.data_dir.join("data.db");
+
+    let mut guard = state.db.lock().unwrap();
+    // 今の接続を閉じる（WAL を書き戻してからファイルを置きかえる）
+    let placeholder = rusqlite::Connection::open_in_memory().map_err(e)?;
+    drop(std::mem::replace(&mut *guard, placeholder));
+    match maintenance::replace_database(&db_path, &from) {
+        Ok(conn) => {
+            *guard = conn;
+            let zoom = maintenance::zoom(&guard).unwrap_or(100);
+            drop(guard);
+            apply_zoom(&app, zoom);
+            Ok(before.display().to_string())
+        }
+        Err(err) => {
+            // もとにもどす
+            match maintenance::replace_database(&db_path, &before) {
+                Ok(conn) => *guard = conn,
+                Err(again) => log::error!("復元の失敗からもどせませんでした: {again}"),
+            }
+            Err(format!("もどせませんでした（データは前のままです）：{err}"))
+        }
+    }
+}
+
+/// バックアップをもう 1 か所（USB メモリ・OneDrive など）にも保存する。None ならやめる
+#[tauri::command]
+pub fn extra_backup_dir_get(state: State<AppState>) -> CmdResult<Option<String>> {
+    state.require_admin()?;
+    Ok(
+        settings::get(&state.db.lock().unwrap(), settings::EXTRA_BACKUP_DIR)
+            .map_err(e)?
+            .filter(|s| !s.trim().is_empty()),
+    )
+}
+
+#[tauri::command]
+pub async fn extra_backup_dir_pick(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> CmdResult<Option<String>> {
+    state.require_admin()?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("バックアップをもう 1 か所に保存するフォルダを選んでください")
+        .blocking_pick_folder();
+    let Some(dir) = picked.and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    let dir = dir.display().to_string();
+    settings::set(&state.db.lock().unwrap(), settings::EXTRA_BACKUP_DIR, &dir).map_err(e)?;
+    Ok(Some(dir))
+}
+
+#[tauri::command]
+pub fn extra_backup_dir_clear(state: State<AppState>) -> CmdResult<()> {
+    state.require_admin()?;
+    settings::set(&state.db.lock().unwrap(), settings::EXTRA_BACKUP_DIR, "").map_err(e)
 }

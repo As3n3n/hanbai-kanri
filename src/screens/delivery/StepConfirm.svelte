@@ -1,20 +1,27 @@
 <script lang="ts">
   // 5. 確認：得意先・行の一覧・税抜合計・消費税・合計を特大文字で。保存して印刷する
+  //  保存のしかた（新しく・直す・見積書）は呼ぶ側が save で渡す
   import { onMount } from 'svelte'
-  import { api, errorText, type Customer, type Line, type Saved, type Totals } from '../../lib/api'
+  import { api, errorText, type Line, type Saved, type Totals } from '../../lib/api'
   import { jpDate, lineAmount, yen } from '../../lib/format'
 
   let {
-    customer,
+    to,
     date,
     dueDate,
     lines,
+    extra = [],
+    save,
     onSaved,
   }: {
-    customer: Customer
+    /** 宛先（「〇〇商店 様」） */
+    to: string
     date: string
     dueDate: string | null
     lines: Line[]
+    /** 見出しに足して出すもの（有効期限・備考など） */
+    extra?: { label: string; value: string }[]
+    save: () => Promise<Saved>
     onSaved: (s: Saved, toPdf: boolean) => void
   } = $props()
 
@@ -30,17 +37,11 @@
     }
   })
 
-  async function save(toPdf: boolean) {
+  async function run(toPdf: boolean) {
     busy = true
     error = ''
     try {
-      const s = await api.deliverySave({
-        customer_code: customer.code,
-        date,
-        due_date: dueDate,
-        lines,
-      })
-      onSaved(s, toPdf)
+      onSaved(await save(), toPdf)
     } catch (e) {
       error = errorText(e)
       busy = false
@@ -52,9 +53,10 @@
   <div class="columns">
     <section class="stack">
       <div class="card head">
-        <div class="to">{customer.name} {customer.honorific}</div>
+        <div class="to">{to}</div>
         <div>日付：{jpDate(date)}</div>
         {#if dueDate}<div>納品期日：{jpDate(dueDate)}</div>{/if}
+        {#each extra as x (x.label)}<div class="extra">{x.label}：{x.value}</div>{/each}
       </div>
       <div class="stack list">
         {#each lines as l, i (i)}
@@ -81,10 +83,10 @@
         </div>
       {/if}
       {#if error}<p class="msg-error">{error}</p>{/if}
-      <button class="btn big primary" disabled={busy || !totals} onclick={() => save(false)}>
+      <button class="btn big primary" disabled={busy || !totals} onclick={() => run(false)}>
         保存して印刷する
       </button>
-      <button class="btn big" disabled={busy || !totals} onclick={() => save(true)}>
+      <button class="btn big" disabled={busy || !totals} onclick={() => run(true)}>
         保存して画面で見る（PDF）
       </button>
       <p class="hint">間違いがあれば、左上の「もどる」で直せます。</p>
@@ -142,6 +144,10 @@
     font-size: 56px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+  }
+  .extra {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
   }
   .hint {
     margin: 0;

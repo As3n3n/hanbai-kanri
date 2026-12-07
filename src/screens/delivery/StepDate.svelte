@@ -3,18 +3,29 @@
   import { jpDate } from '../../lib/format'
   import Calendar from '../../lib/ui/Calendar.svelte'
 
+  //  見積書では有効期限も（validUntil を渡したときだけ出す）
   let {
     date = $bindable(),
     dueDate = $bindable(),
+    validUntil = $bindable(),
+    withValidUntil = false,
+    what = '納品書',
     onNext,
-  }: { date: string; dueDate: string | null; onNext: () => void } = $props()
+  }: {
+    date: string
+    dueDate: string | null
+    validUntil?: string | null
+    withValidUntil?: boolean
+    what?: string
+    onNext: () => void
+  } = $props()
 
-  let picking = $state<'date' | 'due' | null>(null)
+  let picking = $state<'date' | 'due' | 'valid' | null>(null)
 </script>
 
 <main>
   {#if picking === 'date'}
-    <p class="lead">納品書の日付を押してください</p>
+    <p class="lead">{what}の日付を押してください</p>
     <Calendar
       value={date}
       onPick={(d) => {
@@ -29,6 +40,16 @@
       value={dueDate ?? date}
       onPick={(d) => {
         dueDate = d
+        picking = null
+      }}
+    />
+    <button class="btn cancel" onclick={() => (picking = null)}>変えずにもどる</button>
+  {:else if picking === 'valid'}
+    <p class="lead">有効期限を押してください</p>
+    <Calendar
+      value={validUntil ?? date}
+      onPick={(d) => {
+        validUntil = d
         picking = null
       }}
     />
@@ -53,6 +74,20 @@
         {/if}
       </div>
     </div>
+    {#if withValidUntil}
+      <div class="card item">
+        <div>
+          <div class="label">有効期限</div>
+          <div class="value">{validUntil ? jpDate(validUntil) : 'なし'}</div>
+        </div>
+        <div class="buttons">
+          <button class="btn" onclick={() => (picking = 'valid')}>{validUntil ? '変える' : '入れる'}</button>
+          {#if validUntil}
+            <button class="btn" onclick={() => (validUntil = null)}>なしにする</button>
+          {/if}
+        </div>
+      </div>
+    {/if}
     <button class="btn big primary next" onclick={onNext}>次へ（商品を入れる）</button>
   {/if}
 </main>
