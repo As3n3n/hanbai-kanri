@@ -7,6 +7,7 @@
   import UpdatePrompt from './screens/UpdatePrompt.svelte'
   import AdminLogin from './screens/admin/AdminLogin.svelte'
   import AdminMenu from './screens/admin/AdminMenu.svelte'
+  import DeliveryWizard from './screens/delivery/DeliveryWizard.svelte'
 
   const titles: Record<string, string> = {
     delivery: '納品書をつくる',
@@ -36,6 +37,8 @@
   <UpdatePrompt info={update} onLater={() => (update = null)} />
 {:else if screen === 'home'}
   <Home go={(s) => (screen = s)} />
+{:else if screen === 'delivery'}
+  <DeliveryWizard onHome={home} />
 {:else if screen === 'admin'}
   <AdminLogin onBack={home} onUnlocked={() => (screen = 'admin-menu')} />
 {:else if screen === 'admin-menu'}

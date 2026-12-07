@@ -8,7 +8,10 @@ use rusqlite::Connection;
 use std::path::Path;
 
 /// (番号, SQL)。番号は 1 から連番。
-const MIGRATIONS: &[(u32, &str)] = &[(1, include_str!("migrations/0001_init.sql"))];
+const MIGRATIONS: &[(u32, &str)] = &[
+    (1, include_str!("migrations/0001_init.sql")),
+    (2, include_str!("migrations/0002_ledger_delivery.sql")),
+];
 
 pub fn latest_version() -> u32 {
     MIGRATIONS.last().map(|m| m.0).unwrap_or(0)
@@ -27,6 +30,15 @@ fn configure(conn: &Connection) -> rusqlite::Result<()> {
          PRAGMA foreign_keys = ON;
          PRAGMA busy_timeout = 5000;",
     )
+}
+
+/// テスト用：マイグレーション済みのメモリ上の DB
+#[cfg(test)]
+pub fn open_memory() -> Connection {
+    let mut conn = Connection::open_in_memory().unwrap();
+    configure(&conn).unwrap();
+    migrate(&mut conn).unwrap();
+    conn
 }
 
 pub fn current_version(conn: &Connection) -> rusqlite::Result<u32> {

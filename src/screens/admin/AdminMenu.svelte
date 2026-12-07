@@ -1,8 +1,17 @@
 <script lang="ts">
-  // 管理者メニュー（孫が使う）。Phase 0 では版の表示・更新確認・バックアップ・パスワード変更
+  // 管理者メニュー（孫が使う）。台帳・設定の各画面と、更新・バックアップ・パスワード
   import { onMount } from 'svelte'
   import { api, errorText, type AppInfo, type UpdateInfo } from '../../lib/api'
   import ScreenHeader from '../../lib/ui/ScreenHeader.svelte'
+  import ImportLedger from './ImportLedger.svelte'
+  import Reviews from './Reviews.svelte'
+  import Products from './Products.svelte'
+  import Customers from './Customers.svelte'
+  import Favorites from './Favorites.svelte'
+  import Company from './Company.svelte'
+  import Counters from './Counters.svelte'
+  import ShippingTables from './ShippingTables.svelte'
+  import MemoTemplates from './MemoTemplates.svelte'
 
   let { onClose, onUpdateFound }: { onClose: () => void; onUpdateFound: (u: UpdateInfo) => void } = $props()
 
@@ -11,10 +20,32 @@
   let busy = $state(false)
   let changingPassword = $state(false)
   let newPassword = $state('')
+  let sub = $state<string | null>(null)
+  let reviewCount = $state(0)
 
-  onMount(async () => {
+  const menu = [
+    { key: 'import', label: '台帳の取り込み（CSV）' },
+    { key: 'reviews', label: '確認が必要な行' },
+    { key: 'products', label: '商品台帳' },
+    { key: 'customers', label: '得意先台帳' },
+    { key: 'favorites', label: 'お得意様ボタン' },
+    { key: 'shipping', label: '送料の表' },
+    { key: 'company', label: '自社情報' },
+    { key: 'counters', label: '番号の続き' },
+    { key: 'memos', label: 'メモ定型文・分類の名前' },
+  ]
+
+  async function refresh() {
     info = await api.appInfo()
-  })
+    reviewCount = (await api.reviewsList()).length
+  }
+
+  onMount(refresh)
+
+  function closeSub() {
+    sub = null
+    refresh()
+  }
 
   async function run(fn: () => Promise<string | null>) {
     busy = true
@@ -65,6 +96,25 @@
   }
 </script>
 
+{#if sub === 'import'}
+  <ImportLedger onBack={closeSub} onReviews={() => (sub = 'reviews')} />
+{:else if sub === 'reviews'}
+  <Reviews onBack={closeSub} />
+{:else if sub === 'products'}
+  <Products onBack={closeSub} />
+{:else if sub === 'customers'}
+  <Customers onBack={closeSub} />
+{:else if sub === 'favorites'}
+  <Favorites onBack={closeSub} />
+{:else if sub === 'shipping'}
+  <ShippingTables onBack={closeSub} />
+{:else if sub === 'company'}
+  <Company onBack={closeSub} />
+{:else if sub === 'counters'}
+  <Counters onBack={closeSub} />
+{:else if sub === 'memos'}
+  <MemoTemplates onBack={closeSub} />
+{:else}
 <ScreenHeader title="管理者メニュー" onBack={close} backLabel="とじる" />
 <main class="stack">
   {#if info}
@@ -79,6 +129,15 @@
     <div class="card"><p class={message.ok ? 'msg-ok' : 'msg-error'}>{message.text}</p></div>
   {/if}
 
+  <div class="menu">
+    {#each menu as m (m.key)}
+      <button class="btn" onclick={() => (sub = m.key)}>
+        {m.label}{#if m.key === 'reviews' && reviewCount > 0}<span class="badge">{reviewCount} 件</span>{/if}
+      </button>
+    {/each}
+  </div>
+
+  <h2>更新・バックアップ・印刷の確認</h2>
   <button class="btn big primary" disabled={busy} onclick={checkUpdate}>更新を確認</button>
   <button class="btn big" disabled={busy} onclick={backupNow}>今すぐバックアップ</button>
   <div class="row">
@@ -101,6 +160,7 @@
     <button class="btn big" onclick={() => (changingPassword = true)}>パスワードを変える</button>
   {/if}
 </main>
+{/if}
 
 <style>
   main {
@@ -121,6 +181,22 @@
     margin: 0;
     white-space: pre-line;
     word-break: break-all;
+  }
+  .menu {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .badge {
+    background: var(--danger);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 16px;
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 30px;
+    margin: 16px 0 0;
   }
   .row {
     display: grid;

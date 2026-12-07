@@ -17,6 +17,7 @@ pub enum Reason {
     Exit,
     BeforeUpdate,
     BeforeMigration,
+    BeforeImport,
     Manual,
 }
 
@@ -27,6 +28,7 @@ impl Reason {
             Reason::Exit => "exit",
             Reason::BeforeUpdate => "before-update",
             Reason::BeforeMigration => "before-migration",
+            Reason::BeforeImport => "before-import",
             Reason::Manual => "manual",
         }
     }

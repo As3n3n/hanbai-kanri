@@ -5,6 +5,14 @@ use rusqlite::{Connection, OptionalExtension};
 pub const ADMIN_PASSWORD_HASH: &str = "admin_password_hash";
 /// バックアップの追加コピー先（OneDrive など。空なら使わない）
 pub const EXTRA_BACKUP_DIR: &str = "extra_backup_dir";
+/// 印刷に使うプリンタ名（空なら既定のプリンタ）
+pub const PRINTER_NAME: &str = "printer_name";
+/// 自社情報（帳票に差し込む）
+pub const COMPANY_NAME: &str = "company.name";
+pub const COMPANY_POSTAL: &str = "company.postal";
+pub const COMPANY_ADDRESS: &str = "company.address";
+pub const COMPANY_TEL: &str = "company.tel";
+pub const COMPANY_FAX: &str = "company.fax";
 
 pub fn get(conn: &Connection, key: &str) -> rusqlite::Result<Option<String>> {
     conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| {

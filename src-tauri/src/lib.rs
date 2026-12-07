@@ -1,6 +1,12 @@
 mod admin;
 mod backup;
+mod commands;
 mod db;
+mod delivery;
+mod import;
+mod ledger;
+mod money;
+mod numbering;
 mod print;
 mod settings;
 mod updater;
@@ -167,6 +173,8 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(print::PrintJobs::default())
         .register_uri_scheme_protocol(print::SCHEME, |ctx, req| {
             let jobs = ctx.app_handle().state::<print::PrintJobs>();
@@ -206,6 +214,39 @@ pub fn run() {
             admin_logout,
             backup_now,
             print_test,
+            commands::products_search,
+            commands::product_find,
+            commands::product_categories,
+            commands::products_in_category,
+            commands::products_frequent,
+            commands::customers_favorites,
+            commands::customers_list,
+            commands::customer_get,
+            commands::memo_templates,
+            commands::delivery_totals,
+            commands::delivery_shipping,
+            commands::delivery_save,
+            commands::delivery_print,
+            commands::import_pick_file,
+            commands::import_ledger,
+            commands::reviews_list,
+            commands::review_resolve,
+            commands::products_all,
+            commands::product_save,
+            commands::product_delete,
+            commands::customer_save,
+            commands::customer_delete,
+            commands::favorites_set,
+            commands::category_rename,
+            commands::memo_template_add,
+            commands::memo_template_delete,
+            commands::company_get,
+            commands::company_save,
+            commands::counters_list,
+            commands::counter_set,
+            commands::shipping_tables,
+            commands::shipping_table_save,
+            commands::shipping_table_delete,
             updater::check_update,
             updater::install_update,
         ])
