@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>合計請求書</title>
+<style>
+  /* 帳票は受け取る側が読むもの。罫線は紙の上なので使ってよい（画面の UI ルールとは別） */
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 10.5pt; }
+  .sheet { width: 210mm; height: 297mm; padding: 16mm 18mm 14mm; display: flex; flex-direction: column; gap: 4mm; overflow: hidden; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+
+  .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  h1 { font-size: 22pt; letter-spacing: 0.4em; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
+  .meta { text-align: right; font-size: 10pt; line-height: 1.5; }
+
+  .parties { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; margin-top: 2mm; }
+  .to { width: 95mm; }
+  .addr { font-size: 10pt; line-height: 1.4; }
+  .to-name { font-size: 15pt; margin-top: 2mm; padding-bottom: 1mm; border-bottom: 0.3mm solid #000; }
+  .to-name .hon { font-size: 12pt; margin-left: 2mm; }
+  .to-sub { font-size: 10pt; margin-top: 1mm; }
+  .from { font-size: 9pt; line-height: 1.45; text-align: right; }
+  .from-name { font-size: 12pt; font-weight: bold; }
+  .lead { font-size: 10pt; margin-top: 2mm; }
+
+  .amount { display: flex; align-items: baseline; gap: 8mm; width: 110mm; padding: 2mm 4mm; border: 0.5mm solid #000; }
+  .amount span { font-size: 11pt; }
+  .amount b { font-size: 18pt; font-variant-numeric: tabular-nums; }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5pt; }
+  th, td { border: 0.25mm solid #000; padding: 0 2mm; height: 7mm; white-space: nowrap; overflow: hidden; }
+  th { background: #eee; font-weight: normal; text-align: center; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; padding-right: 4mm; }
+  td.c { text-align: center; font-variant-numeric: tabular-nums; }
+
+  .totals { display: flex; justify-content: flex-end; }
+  .totals > div { display: flex; flex-direction: column; align-items: flex-end; border: 0.25mm solid #000; margin-left: -0.25mm; padding: 0.8mm 4mm; min-width: 36mm; }
+  .totals span { font-size: 8.5pt; }
+  .totals b { font-size: 12pt; font-weight: normal; font-variant-numeric: tabular-nums; }
+  .totals .grand b { font-size: 14pt; font-weight: bold; }
+  .totals.cont { font-size: 10pt; }
+</style>
+</head>
+<body>
+{{SHEETS}}
+</body>
+</html>

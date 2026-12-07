@@ -1,5 +1,6 @@
 mod admin;
 mod backup;
+mod billing;
 mod commands;
 mod db;
 mod delivery;
@@ -7,6 +8,7 @@ mod import;
 mod ledger;
 mod money;
 mod numbering;
+mod payment;
 mod print;
 mod settings;
 mod updater;
@@ -227,6 +229,15 @@ pub fn run() {
             commands::delivery_shipping,
             commands::delivery_save,
             commands::delivery_print,
+            commands::closing_period,
+            commands::closing_candidates,
+            commands::closing_create,
+            commands::invoice_cancel,
+            commands::invoice_print,
+            commands::unpaid_summary,
+            commands::unpaid_invoices,
+            commands::payment_record,
+            commands::payment_cancel,
             commands::import_pick_file,
             commands::import_ledger,
             commands::reviews_list,
@@ -247,6 +258,10 @@ pub fn run() {
             commands::shipping_tables,
             commands::shipping_table_save,
             commands::shipping_table_delete,
+            commands::invoices_recent,
+            commands::payments_recent,
+            commands::openings_list,
+            commands::opening_set,
             updater::check_update,
             updater::install_update,
         ])

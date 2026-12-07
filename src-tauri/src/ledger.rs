@@ -439,6 +439,16 @@ pub fn save_customer(
         ),
     };
     r.map_err(|e| e.to_string())?;
+    // コードを変えたら、伝票の得意先コードも付け替える（伝票の会社名は当時のまま）
+    if let Some(orig) = original_code.filter(|o| *o != code) {
+        for table in ["delivery_notes", "invoices", "payments"] {
+            conn.execute(
+                &format!("UPDATE {table} SET customer_code = ?1 WHERE customer_code = ?2"),
+                params![code, orig],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+    }
     Ok(())
 }
 
@@ -452,6 +462,16 @@ pub fn delete_customer(conn: &Connection, code: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     if used > 0 {
         return Err(format!("この得意先の納品書が {used} 件あるため消せません"));
+    }
+    let billed: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM invoices WHERE customer_code = ?1",
+            [code],
+            |r| r.get(0),
+        )
+        .map_err(|e| e.to_string())?;
+    if billed > 0 {
+        return Err("この得意先の合計請求書か開始残高があるため消せません".into());
     }
     conn.execute("DELETE FROM customers WHERE code = ?1", [code])
         .map_err(|e| e.to_string())?;

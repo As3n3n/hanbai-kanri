@@ -12,6 +12,8 @@
   import Counters from './Counters.svelte'
   import ShippingTables from './ShippingTables.svelte'
   import MemoTemplates from './MemoTemplates.svelte'
+  import Openings from './Openings.svelte'
+  import Cancellations from './Cancellations.svelte'
 
   let { onClose, onUpdateFound }: { onClose: () => void; onUpdateFound: (u: UpdateInfo) => void } = $props()
 
@@ -33,6 +35,8 @@
     { key: 'company', label: '自社情報' },
     { key: 'counters', label: '番号の続き' },
     { key: 'memos', label: 'メモ定型文・分類の名前' },
+    { key: 'openings', label: '開始残高' },
+    { key: 'cancel', label: '締め・入金の取り消し' },
   ]
 
   async function refresh() {
@@ -114,6 +118,10 @@
   <Counters onBack={closeSub} />
 {:else if sub === 'memos'}
   <MemoTemplates onBack={closeSub} />
+{:else if sub === 'openings'}
+  <Openings onBack={closeSub} />
+{:else if sub === 'cancel'}
+  <Cancellations onBack={closeSub} />
 {:else}
 <ScreenHeader title="管理者メニュー" onBack={close} backLabel="とじる" />
 <main class="stack">

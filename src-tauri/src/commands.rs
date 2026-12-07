@@ -10,7 +10,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::delivery::{self, Draft, Line};
 use crate::ledger::{self, Customer, Product};
 use crate::money::{self, ShippingTier};
-use crate::{backup, import, numbering, print, settings, AppState, CmdResult};
+use crate::{backup, billing, import, numbering, payment, print, settings, AppState, CmdResult};
 
 fn e(x: impl ToString) -> String {
     x.to_string()
@@ -111,17 +111,134 @@ pub async fn delivery_print(
             printer,
         )
     };
+    output(&app, html, &format!("納品書_{number}"), to_pdf, printer).await
+}
+
+/// プリンタへ送る。to_pdf なら PDF を作って画面で開く
+async fn output(
+    app: &AppHandle,
+    html: String,
+    stem: &str,
+    to_pdf: bool,
+    printer: Option<String>,
+) -> CmdResult<String> {
     if to_pdf {
-        let path = pdf_path(&format!("納品書_{number}"))?;
-        print::print_html(&app, html, print::Output::Pdf(path.clone())).await?;
+        let path = pdf_path(stem)?;
+        print::print_html(app, html, print::Output::Pdf(path.clone())).await?;
         app.opener()
             .open_path(path.to_string_lossy(), None::<&str>)
             .map_err(|x| format!("PDF を開けませんでした: {x}"))?;
         Ok(path.display().to_string())
     } else {
-        print::print_html(&app, html, print::Output::Printer(printer)).await?;
+        print::print_html(app, html, print::Output::Printer(printer)).await?;
         Ok("印刷しました".into())
     }
+}
+
+// ---------------- 合計請求書（20日締め） ----------------
+
+#[tauri::command]
+pub fn closing_period(date: Option<String>, shift: i32) -> CmdResult<billing::Period> {
+    billing::closing_period(chrono::Local::now().date_naive(), date.as_deref(), shift)
+}
+
+#[tauri::command]
+pub fn closing_candidates(
+    state: State<AppState>,
+    closing_date: String,
+) -> CmdResult<Vec<billing::Candidate>> {
+    billing::candidates(&state.db.lock().unwrap(), &closing_date)
+}
+
+#[tauri::command]
+pub fn closing_create(
+    state: State<AppState>,
+    closing_date: String,
+    customer_codes: Vec<String>,
+) -> CmdResult<Vec<billing::Created>> {
+    billing::create(
+        &mut state.db.lock().unwrap(),
+        &closing_date,
+        &customer_codes,
+    )
+}
+
+/// 締めを取り消す（つくった直後の「まちがえた」と、管理者メニューから）
+#[tauri::command]
+pub fn invoice_cancel(state: State<AppState>, id: i64) -> CmdResult<()> {
+    billing::cancel(&mut state.db.lock().unwrap(), id)
+}
+
+/// 合計請求書を印刷する（複数枚を 1 回で）
+#[tauri::command]
+pub async fn invoice_print(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    ids: Vec<i64>,
+    to_pdf: bool,
+) -> CmdResult<String> {
+    let (html, stem, printer) = {
+        let conn = state.db.lock().unwrap();
+        let mut docs = Vec::new();
+        for id in &ids {
+            let inv = billing::get(&conn, *id)
+                .map_err(e)?
+                .ok_or("合計請求書が見つかりません")?;
+            let notes = billing::notes_of(&conn, *id).map_err(e)?;
+            let customer = ledger::get_customer(&conn, &inv.customer_code).map_err(e)?;
+            docs.push((inv, notes, customer));
+        }
+        let Some(first) = docs.first() else {
+            return Err("印刷する合計請求書がありません".into());
+        };
+        let stem = format!(
+            "合計請求書_{}{}",
+            first.0.number.clone().unwrap_or_default(),
+            if docs.len() > 1 { "ほか" } else { "" }
+        );
+        let company = delivery::company(&conn).map_err(e)?;
+        let printer = settings::get(&conn, settings::PRINTER_NAME).map_err(e)?;
+        (billing::render(&docs, &company), stem, printer)
+    };
+    output(&app, html, &stem, to_pdf, printer).await
+}
+
+// ---------------- 入金 ----------------
+
+#[tauri::command]
+pub fn unpaid_summary(state: State<AppState>) -> CmdResult<payment::UnpaidSummary> {
+    payment::unpaid_summary(&state.db.lock().unwrap()).map_err(e)
+}
+
+#[tauri::command]
+pub fn unpaid_invoices(
+    state: State<AppState>,
+    customer_code: String,
+) -> CmdResult<Vec<billing::Invoice>> {
+    billing::unpaid(&state.db.lock().unwrap(), Some(&customer_code)).map_err(e)
+}
+
+#[tauri::command]
+pub fn payment_record(
+    state: State<AppState>,
+    invoice_id: i64,
+    date: String,
+    amount: i64,
+    fee: i64,
+) -> CmdResult<payment::Recorded> {
+    payment::record(
+        &mut state.db.lock().unwrap(),
+        invoice_id,
+        &date,
+        amount,
+        fee,
+    )
+}
+
+/// 入金を取り消す（記録した直後の「まちがえた」と、管理者メニューから）
+#[tauri::command]
+pub fn payment_cancel(state: State<AppState>, id: i64) -> CmdResult<()> {
+    payment::cancel(&state.db.lock().unwrap(), id)
 }
 
 /// 画面で見る用の PDF は一時フォルダに作る（データのフォルダを散らかさない）
@@ -307,4 +424,35 @@ pub fn shipping_table_save(
 pub fn shipping_table_delete(state: State<AppState>, id: i64) -> CmdResult<()> {
     state.require_admin()?;
     money::delete_shipping_table(&state.db.lock().unwrap(), id)
+}
+
+// ---------------- 管理者：締め・入金の取り消し、開始残高 ----------------
+
+#[tauri::command]
+pub fn invoices_recent(state: State<AppState>) -> CmdResult<Vec<billing::Invoice>> {
+    state.require_admin()?;
+    billing::recent(&state.db.lock().unwrap(), 60).map_err(e)
+}
+
+#[tauri::command]
+pub fn payments_recent(state: State<AppState>) -> CmdResult<Vec<payment::Payment>> {
+    state.require_admin()?;
+    payment::recent(&state.db.lock().unwrap(), 60).map_err(e)
+}
+
+#[tauri::command]
+pub fn openings_list(state: State<AppState>) -> CmdResult<Vec<payment::Opening>> {
+    state.require_admin()?;
+    payment::openings(&state.db.lock().unwrap()).map_err(e)
+}
+
+#[tauri::command]
+pub fn opening_set(
+    state: State<AppState>,
+    customer_code: String,
+    amount: i64,
+    date: String,
+) -> CmdResult<()> {
+    state.require_admin()?;
+    payment::set_opening(&state.db.lock().unwrap(), &customer_code, amount, &date)
 }

@@ -73,6 +73,8 @@ pub fn set_next(conn: &Connection, kind: &str, next: i64) -> Result<(), String> 
 fn used_numbers(conn: &Connection, kind: &str) -> rusqlite::Result<Vec<String>> {
     let table = match kind {
         "delivery" => "delivery_notes",
+        "invoice" => "invoices WHERE number IS NOT NULL",
+        "payment" => "payments",
         _ => return Ok(Vec::new()),
     };
     let mut stmt = conn.prepare(&format!("SELECT number FROM {table}"))?;

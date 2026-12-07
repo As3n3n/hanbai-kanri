@@ -11,6 +11,7 @@ use std::path::Path;
 const MIGRATIONS: &[(u32, &str)] = &[
     (1, include_str!("migrations/0001_init.sql")),
     (2, include_str!("migrations/0002_ledger_delivery.sql")),
+    (3, include_str!("migrations/0003_billing.sql")),
 ];
 
 pub fn latest_version() -> u32 {

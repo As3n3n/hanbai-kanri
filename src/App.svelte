@@ -8,6 +8,8 @@
   import AdminLogin from './screens/admin/AdminLogin.svelte'
   import AdminMenu from './screens/admin/AdminMenu.svelte'
   import DeliveryWizard from './screens/delivery/DeliveryWizard.svelte'
+  import InvoiceWizard from './screens/invoice/InvoiceWizard.svelte'
+  import PaymentWizard from './screens/payment/PaymentWizard.svelte'
 
   const titles: Record<string, string> = {
     delivery: '納品書をつくる',
@@ -39,6 +41,10 @@
   <Home go={(s) => (screen = s)} />
 {:else if screen === 'delivery'}
   <DeliveryWizard onHome={home} />
+{:else if screen === 'invoice'}
+  <InvoiceWizard onHome={home} />
+{:else if screen === 'payment'}
+  <PaymentWizard onHome={home} />
 {:else if screen === 'admin'}
   <AdminLogin onBack={home} onUnlocked={() => (screen = 'admin-menu')} />
 {:else if screen === 'admin-menu'}

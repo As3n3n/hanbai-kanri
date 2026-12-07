@@ -74,6 +74,55 @@ export type Counter = { kind: string; prefix: string; next: number; width: numbe
 export type ShippingTier = { min_amount: number; fee: number; product_code: string }
 export type ShippingTable = { id: number; effective_from: string; tiers: ShippingTier[] }
 
+export type Period = { closing_date: string; from: string; to: string; is_latest: boolean }
+export type Candidate = {
+  customer_code: string
+  customer_name: string
+  honorific: string
+  count: number
+  subtotal: number
+  tax: number
+  total: number
+  /** 対象期間より前の納品書（前回出さなかった分）が入っている */
+  has_earlier: boolean
+}
+export type CreatedInvoice = { id: number; number: string; customer_name: string; count: number; total: number }
+export type Invoice = {
+  id: number
+  /** opening は開始残高 */
+  kind: 'invoice' | 'opening'
+  number: string | null
+  customer_code: string
+  customer_name: string
+  honorific: string
+  closing_date: string
+  period_from: string | null
+  period_to: string | null
+  subtotal: number
+  tax: number
+  total: number
+  paid_on: string | null
+  note_count: number
+}
+export type UnpaidCustomer = {
+  customer_code: string
+  customer_name: string
+  honorific: string
+  count: number
+  total: number
+}
+export type UnpaidSummary = { count: number; total: number; customers: UnpaidCustomer[] }
+export type Recorded = { id: number; number: string }
+export type Payment = { id: number; number: string; date: string; amount: number; fee: number; invoice: Invoice }
+export type Opening = {
+  customer_code: string
+  customer_name: string
+  invoice_id: number | null
+  amount: number
+  date: string | null
+  paid_on: string | null
+}
+
 export const api = {
   appInfo: () => invoke<AppInfo>('app_info'),
 
@@ -110,6 +159,21 @@ export const api = {
   deliverySave: (draft: Draft) => invoke<Saved>('delivery_save', { draft }),
   deliveryPrint: (id: number, toPdf: boolean) => invoke<string>('delivery_print', { id, toPdf }),
 
+  // 合計請求書（20日締め）
+  closingPeriod: (date: string | null, shift: number) => invoke<Period>('closing_period', { date, shift }),
+  closingCandidates: (closingDate: string) => invoke<Candidate[]>('closing_candidates', { closingDate }),
+  closingCreate: (closingDate: string, customerCodes: string[]) =>
+    invoke<CreatedInvoice[]>('closing_create', { closingDate, customerCodes }),
+  invoiceCancel: (id: number) => invoke<void>('invoice_cancel', { id }),
+  invoicePrint: (ids: number[], toPdf: boolean) => invoke<string>('invoice_print', { ids, toPdf }),
+
+  // 入金
+  unpaidSummary: () => invoke<UnpaidSummary>('unpaid_summary'),
+  unpaidInvoices: (customerCode: string) => invoke<Invoice[]>('unpaid_invoices', { customerCode }),
+  paymentRecord: (invoiceId: number, date: string, amount: number, fee: number) =>
+    invoke<Recorded>('payment_record', { invoiceId, date, amount, fee }),
+  paymentCancel: (id: number) => invoke<void>('payment_cancel', { id }),
+
   // 管理者
   importPickFile: () => invoke<string | null>('import_pick_file'),
   importLedger: (kind: 'products' | 'customers', path: string) =>
@@ -135,6 +199,11 @@ export const api = {
   shippingTableSave: (effectiveFrom: string, tiers: ShippingTier[]) =>
     invoke<void>('shipping_table_save', { effectiveFrom, tiers }),
   shippingTableDelete: (id: number) => invoke<void>('shipping_table_delete', { id }),
+  invoicesRecent: () => invoke<Invoice[]>('invoices_recent'),
+  paymentsRecent: () => invoke<Payment[]>('payments_recent'),
+  openingsList: () => invoke<Opening[]>('openings_list'),
+  openingSet: (customerCode: string, amount: number, date: string) =>
+    invoke<void>('opening_set', { customerCode, amount, date }),
 }
 
 /** Rust から返るエラーは文字列 */

@@ -65,8 +65,10 @@
     question="この定型文を消しますか？"
     yesLabel="消す"
     onYes={() => {
+      // ダイアログを閉じると t は null になるので、先に取り出しておく
+      const id = t.id
       askDelete = null
-      run(() => api.memoTemplateDelete(t.id), '消しました。')
+      run(() => api.memoTemplateDelete(id), '消しました。')
     }}
     onNo={() => (askDelete = null)}
   >
