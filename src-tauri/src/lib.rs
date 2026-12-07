@@ -1,0 +1,186 @@
+mod admin;
+mod backup;
+mod db;
+mod settings;
+mod updater;
+
+use rusqlite::Connection;
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use tauri::{Manager, RunEvent, State};
+
+pub type CmdResult<T> = Result<T, String>;
+
+pub struct AppState {
+    db: Mutex<Connection>,
+    data_dir: PathBuf,
+    backup_dir: PathBuf,
+    admin_unlocked: AtomicBool,
+    pending_update: Mutex<Option<tauri_plugin_updater::Update>>,
+}
+
+impl AppState {
+    fn backup(&self, reason: backup::Reason) -> CmdResult<PathBuf> {
+        let conn = self.db.lock().unwrap();
+        let extra = settings::get(&conn, settings::EXTRA_BACKUP_DIR)
+            .map_err(|e| e.to_string())?
+            .filter(|s| !s.trim().is_empty())
+            .map(PathBuf::from);
+        backup::create(&conn, &self.backup_dir, extra.as_deref(), reason)
+    }
+
+    fn require_admin(&self) -> CmdResult<()> {
+        if self.admin_unlocked.load(Ordering::SeqCst) {
+            Ok(())
+        } else {
+            Err("管理者のパスワードを入れてください".into())
+        }
+    }
+}
+
+/// DB を開き、必要ならマイグレーション前にバックアップを取ってから当てる
+fn open_database(data_dir: &Path, backup_dir: &Path) -> CmdResult<Connection> {
+    std::fs::create_dir_all(data_dir).map_err(|e| format!("データ用フォルダを作れません: {e}"))?;
+    let db_path = data_dir.join("data.db");
+    let is_new = !db_path.exists();
+    let mut conn = db::open(&db_path).map_err(|e| e.to_string())?;
+    if !is_new && db::needs_migration(&conn).map_err(|e| e.to_string())? {
+        backup::create(&conn, backup_dir, None, backup::Reason::BeforeMigration)?;
+    }
+    db::migrate(&mut conn)?;
+    Ok(conn)
+}
+
+// ---------------- 画面から呼ぶコマンド ----------------
+
+#[derive(Serialize)]
+struct AppInfo {
+    version: String,
+    db_version: u32,
+    data_dir: String,
+}
+
+#[tauri::command]
+fn app_info(app: tauri::AppHandle, state: State<AppState>) -> CmdResult<AppInfo> {
+    let conn = state.db.lock().unwrap();
+    Ok(AppInfo {
+        version: app.package_info().version.to_string(),
+        db_version: db::current_version(&conn).map_err(|e| e.to_string())?,
+        data_dir: state.data_dir.display().to_string(),
+    })
+}
+
+#[derive(Serialize)]
+struct AdminStatus {
+    password_set: bool,
+    unlocked: bool,
+}
+
+#[tauri::command]
+fn admin_status(state: State<AppState>) -> CmdResult<AdminStatus> {
+    let conn = state.db.lock().unwrap();
+    Ok(AdminStatus {
+        password_set: admin::is_password_set(&conn).map_err(|e| e.to_string())?,
+        unlocked: state.admin_unlocked.load(Ordering::SeqCst),
+    })
+}
+
+/// パスワードがまだないときは誰でも設定できる（初回）。あとは管理者として入っているときだけ。
+#[tauri::command]
+fn admin_set_password(state: State<AppState>, password: String) -> CmdResult<()> {
+    let conn = state.db.lock().unwrap();
+    if admin::is_password_set(&conn).map_err(|e| e.to_string())? {
+        state.require_admin()?;
+    }
+    admin::set_password(&conn, &password)?;
+    state.admin_unlocked.store(true, Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+fn admin_login(state: State<AppState>, password: String) -> CmdResult<bool> {
+    let ok = admin::verify(&state.db.lock().unwrap(), &password)?;
+    state.admin_unlocked.store(ok, Ordering::SeqCst);
+    Ok(ok)
+}
+
+#[tauri::command]
+fn admin_logout(state: State<AppState>) {
+    state.admin_unlocked.store(false, Ordering::SeqCst);
+}
+
+#[derive(Serialize)]
+struct BackupResult {
+    path: String,
+    count: usize,
+}
+
+#[tauri::command]
+fn backup_now(state: State<AppState>) -> CmdResult<BackupResult> {
+    state.require_admin()?;
+    let path = state.backup(backup::Reason::Manual)?;
+    let count = backup::list(&state.backup_dir)
+        .map_err(|e| e.to_string())?
+        .len();
+    Ok(BackupResult {
+        path: path.display().to_string(),
+        count,
+    })
+}
+
+// ---------------- 起動 ----------------
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let app = tauri::Builder::default()
+        // 2 つ目を起動しようとしたら、新しく開かずに今の画面を前に出す
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            let backup_dir = data_dir.join("backups");
+            let conn = open_database(&data_dir, &backup_dir)?;
+            let state = AppState {
+                db: Mutex::new(conn),
+                data_dir,
+                backup_dir,
+                admin_unlocked: AtomicBool::new(false),
+                pending_update: Mutex::new(None),
+            };
+            if let Err(e) = state.backup(backup::Reason::Startup) {
+                log::error!("起動時のバックアップに失敗: {e}");
+            }
+            app.manage(state);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            admin_status,
+            admin_set_password,
+            admin_login,
+            admin_logout,
+            backup_now,
+            updater::check_update,
+            updater::install_update,
+        ])
+        .build(tauri::generate_context!())
+        .expect("アプリを起動できませんでした");
+
+    app.run(|app, event| {
+        if let RunEvent::Exit = event {
+            if let Some(state) = app.try_state::<AppState>() {
+                if let Err(e) = state.backup(backup::Reason::Exit) {
+                    log::error!("終了時のバックアップに失敗: {e}");
+                }
+            }
+        }
+    });
+}

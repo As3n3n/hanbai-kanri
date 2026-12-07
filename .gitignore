@@ -1,0 +1,31 @@
+# ---- 業務データは絶対にリポジトリに入れない ----
+*.csv
+*.xls
+*.xlsx
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.bak
+backups/
+data/
+
+# ---- 署名鍵・秘密情報 ----
+*.key
+*.key.pub
+.env
+.env.*
+
+# ---- ビルド成果物 ----
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# ---- エディタ・OS ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log

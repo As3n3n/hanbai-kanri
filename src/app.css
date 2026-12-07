@@ -1,0 +1,153 @@
+/*
+ * 共通スタイル。UI の最重要ルール（要件 第0章）:
+ *  - 細い線を使わない（border は使わない。区別は余白とカードの背景色で）
+ *  - 本文 22px 以上、金額 32px 以上、ボタン 24px 以上・高さ 64px 以上
+ *  - 白背景・文字 #111・BIZ UDゴシック
+ */
+:root {
+  --text: #111;
+  --bg: #fff;
+  --card: #f1eee6;
+  --card-strong: #e4dfd2;
+  --primary: #0b4f9c;
+  --primary-pressed: #083b75;
+  --on-primary: #fff;
+  --danger: #9e1a12;
+  --ok: #1d6b2c;
+  --focus: #f2b200;
+
+  --fs-body: 24px;
+  --fs-button: 28px;
+  --fs-title: 36px;
+  --fs-money: 40px;
+
+  --radius: 18px;
+  --gap: 20px;
+
+  font-family: 'BIZ UDGothic', 'BIZ UDゴシック', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+}
+
+/* 線は一切使わない */
+* {
+  border: none;
+}
+hr {
+  display: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* キーボード操作時の目印は細線ではなく太い黄色の帯 */
+:focus-visible {
+  outline: 6px solid var(--focus);
+  outline-offset: 4px;
+}
+
+/* ---- ボタン ---- */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 80px;
+  padding: 12px 32px;
+  font-size: var(--fs-button);
+  font-weight: 700;
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: var(--card-strong);
+  color: var(--text);
+  text-align: center;
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn.primary:active {
+  background: var(--primary-pressed);
+}
+.btn.danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn.big {
+  min-height: 104px;
+  font-size: 32px;
+}
+.btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ---- カード ---- */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+}
+
+/* ---- 入力欄（線ではなく背景色で欄を示す） ---- */
+.input {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px 24px;
+  font-size: 32px;
+  background: var(--card);
+  border-radius: var(--radius);
+}
+
+.label {
+  display: block;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.money {
+  font-size: var(--fs-money);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.msg-error {
+  color: var(--danger);
+  font-weight: 700;
+}
+.msg-ok {
+  color: var(--ok);
+  font-weight: 700;
+}
