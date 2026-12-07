@@ -1,6 +1,6 @@
 [package]
 name = "hanbai-kanri"
-version = "0.1.0"
+version = "0.1.1"
 description = "販売管理"
 edition = "2021"
 publish = false

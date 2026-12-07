@@ -13,7 +13,7 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: タグと package.json の版が同じか確認
         shell: bash
@@ -24,7 +24,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -54,3 +54,5 @@ jobs:
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
+          # 日本語のファイル名は GitHub で文字が落ち、latest.json と署名の対応がとれなくなるので英字にする
+          assetNamePattern: 'hanbai-kanri_[version]_[arch][setup][ext]'
