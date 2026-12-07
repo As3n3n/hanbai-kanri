@@ -45,6 +45,12 @@
       return `バックアップしました（保存されている数：${r.count}）\n${r.path}`
     })
 
+  const printTest = (toPdf: boolean) =>
+    run(async () => {
+      const r = await api.printTest(toPdf)
+      return toPdf ? `PDF を作りました\n${r}` : r
+    })
+
   const savePassword = () =>
     run(async () => {
       await api.adminSetPassword(newPassword)
@@ -75,6 +81,10 @@
 
   <button class="btn big primary" disabled={busy} onclick={checkUpdate}>更新を確認</button>
   <button class="btn big" disabled={busy} onclick={backupNow}>今すぐバックアップ</button>
+  <div class="row">
+    <button class="btn big" disabled={busy} onclick={() => printTest(false)}>テスト印刷（プリンタ）</button>
+    <button class="btn big" disabled={busy} onclick={() => printTest(true)}>テストPDF</button>
+  </div>
 
   {#if changingPassword}
     <div class="card stack">

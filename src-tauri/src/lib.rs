@@ -1,6 +1,7 @@
 mod admin;
 mod backup;
 mod db;
+mod print;
 mod settings;
 mod updater;
 
@@ -130,6 +131,28 @@ fn backup_now(state: State<AppState>) -> CmdResult<BackupResult> {
     })
 }
 
+/// 印刷の検証用。to_pdf なら PDF を作ってその場所を返す。そうでなければ既定のプリンタへ送る
+#[tauri::command]
+async fn print_test(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    to_pdf: bool,
+) -> CmdResult<String> {
+    state.require_admin()?;
+    let now = chrono::Local::now();
+    let html = print::test_page_html(&now.format("%Y年%m月%d日 %H:%M:%S").to_string());
+    if to_pdf {
+        let dir = state.data_dir.join("pdf");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let path = dir.join(format!("test-{}.pdf", now.format("%Y%m%d-%H%M%S")));
+        print::print_html(&app, html, print::Output::Pdf(path.clone())).await?;
+        Ok(path.display().to_string())
+    } else {
+        print::print_html(&app, html, print::Output::Printer(None)).await?;
+        Ok("既定のプリンタに送りました".into())
+    }
+}
+
 // ---------------- 起動 ----------------
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -144,6 +167,20 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .manage(print::PrintJobs::default())
+        .register_uri_scheme_protocol(print::SCHEME, |ctx, req| {
+            let jobs = ctx.app_handle().state::<print::PrintJobs>();
+            match jobs.serve(req.uri().path()) {
+                Some(html) => tauri::http::Response::builder()
+                    .header("Content-Type", "text/html; charset=utf-8")
+                    .body(html.into_bytes())
+                    .unwrap(),
+                None => tauri::http::Response::builder()
+                    .status(404)
+                    .body(Vec::new())
+                    .unwrap(),
+            }
+        })
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             let backup_dir = data_dir.join("backups");
@@ -168,6 +205,7 @@ pub fn run() {
             admin_login,
             admin_logout,
             backup_now,
+            print_test,
             updater::check_update,
             updater::install_update,
         ])

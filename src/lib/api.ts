@@ -17,6 +17,7 @@ export const api = {
   adminLogout: () => invoke<void>('admin_logout'),
 
   backupNow: () => invoke<BackupResult>('backup_now'),
+  printTest: (toPdf: boolean) => invoke<string>('print_test', { toPdf }),
 
   checkUpdate: () => invoke<UpdateInfo | null>('check_update'),
   installUpdate: () => invoke<void>('install_update'),

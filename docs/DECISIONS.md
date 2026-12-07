@@ -13,3 +13,5 @@
 | 2026-12-07 | インストーラは NSIS・ユーザー単位（管理者権限なしで更新できる） | Claude |
 | 2026-12-07 | Releases のファイル名は英字（`hanbai-kanri_<版>_x64-setup.exe`）。日本語名だと GitHub で文字が落ち、latest.json が作られなかったため | Claude |
 | 2026-12-07 | 遠隔アップデートを実機で確認：v0.1.0 をインストール → v0.1.1 を公開 → 起動時に「更新しますか？」→ はい → 更新前バックアップ → 自動で再起動して 0.1.1 | Claude |
+| 2026-12-07 | **印刷方式：WebView2 の Print / PrintToPdf を Tauri の `with_webview` から呼ぶ方式で確定。** 隠しウィンドウに帳票 HTML（独自プロトコル `printdoc`）を読み込み、ダイアログなしで既定のプリンタへ送る／PDF に保存する。Brother MFC-L2880DW と PDF で確認（A4 2面・続きページ・ヘッダー/フッターなし） | Claude |
+| 2026-12-07 | 帳票の余白は CSS の `@page` と帳票側の余白で決め、WebView2 の余白は 0 にする | Claude |

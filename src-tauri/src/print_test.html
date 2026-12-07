@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>テスト印刷</title>
+<style>
+  /* 帳票は受け取る側が読むもの。罫線は紙の上なので使ってよい（画面の UI ルールとは別） */
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 10.5pt; }
+  .sheet { width: 210mm; height: 297mm; position: relative; overflow: hidden; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  .half { height: 148.5mm; padding: 10mm 12mm 8mm; display: flex; flex-direction: column; gap: 3mm; }
+  .cut { position: absolute; left: 0; right: 0; top: 148.5mm; border-top: 0.3mm dashed #888; }
+  .cut span { position: absolute; right: 6mm; top: -3.2mm; background: #fff; font-size: 8pt; color: #666; padding: 0 2mm; }
+  .head { display: flex; justify-content: space-between; align-items: flex-start; }
+  h1 { font-size: 18pt; letter-spacing: 0.5em; margin: 0; border-bottom: 0.6mm double #000; padding: 0 4mm 1mm; }
+  .to { font-size: 13pt; border-bottom: 0.3mm solid #000; padding-bottom: 1mm; min-width: 85mm; }
+  .meta { text-align: right; font-size: 9.5pt; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  th, td { border: 0.25mm solid #000; padding: 0.8mm 1.5mm; height: 6.2mm; }
+  th { background: #eee; font-weight: normal; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .total { display: flex; justify-content: flex-end; gap: 6mm; font-size: 11pt; }
+  .total b { font-size: 13pt; }
+  .mark { position: absolute; width: 5mm; height: 5mm; border: 0.4mm solid #000; }
+  .tl { left: 5mm; top: 5mm; } .tr { right: 5mm; top: 5mm; }
+  .bl { left: 5mm; bottom: 5mm; } .br { right: 5mm; bottom: 5mm; }
+  .note { font-size: 8pt; color: #555; }
+</style>
+</head>
+<body>
+{{SHEETS}}
+</body>
+</html>
