@@ -7,10 +7,10 @@
   let { go }: { go: (screen: string) => void } = $props()
 
   const items = [
+    { key: 'estimate', label: '見積書をつくる' },
     { key: 'delivery', label: '納品書をつくる', primary: true },
     { key: 'invoice', label: '合計請求書をつくる（20日締め）' },
     { key: 'payment', label: '入金を記録する' },
-    { key: 'estimate', label: '見積書をつくる' },
     { key: 'sales', label: '売上明細を見る' },
     { key: 'search', label: '前の伝票をさがす・印刷しなおす' },
   ]
