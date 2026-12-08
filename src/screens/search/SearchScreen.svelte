@@ -74,6 +74,16 @@
     }
   }
 
+  /** 一覧の上に出す、この期間の合計（開始残高はその期間の売上ではないので入れない） */
+  const SUM_LABELS: Record<SlipKind, string> = {
+    delivery: '売上の合計（税込）',
+    estimate: '見積の合計（税込）',
+    invoice: '請求額の合計（税込）',
+    payment: '入金の合計',
+  }
+  let counted = $derived((slips ?? []).filter((s) => !(s.kind === 'invoice' && s.number === '開始残高')))
+  let periodTotal = $derived(counted.reduce((sum, s) => sum + s.total, 0))
+
   const canPrint = (s: Slip) => s.kind !== 'payment' && !(s.kind === 'invoice' && s.number === '開始残高')
 
   async function print(toPdf: boolean) {
@@ -264,7 +274,14 @@
       {#if slips === null}
         {#if !error}<p>さがしています…</p>{/if}
       {:else}
-        <p class="hint">{slips.length} 件。押すと開きます（新しい順）。</p>
+        <div class="card period-sum">
+          <span class="label">この期間の{SUM_LABELS[kind]}</span>
+          <span class="period-total">{yen(periodTotal)} 円</span>
+          <span class="period-count">{counted.length} 件</span>
+        </div>
+        <p class="hint">
+          {slips.length} 件。押すと開きます（新しい順）。{#if counted.length < slips.length}開始残高は合計に入れていません。{/if}
+        </p>
         <div class="list">
           {#each slips as s (s.kind + s.id)}
             <button class="pick" onclick={() => openSlip(s)}>
@@ -314,11 +331,31 @@
   .hint {
     margin: 0 0 12px;
   }
+  .period-sum {
+    display: flex;
+    align-items: baseline;
+    gap: 32px;
+    margin-bottom: 12px;
+    background: var(--card-strong);
+  }
+  .period-sum .label {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .period-total {
+    margin-left: auto;
+    font-size: 56px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .period-count {
+    font-size: 28px;
+  }
   .list {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-height: calc(100vh - 300px);
+    max-height: calc(100vh - 420px);
     overflow-y: auto;
     padding-right: 8px;
   }
