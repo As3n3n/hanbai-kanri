@@ -13,6 +13,7 @@
   import EstimateWizard from './screens/estimate/EstimateWizard.svelte'
   import SalesScreen from './screens/sales/SalesScreen.svelte'
   import SearchScreen from './screens/search/SearchScreen.svelte'
+  import InsightsScreen from './screens/insights/InsightsScreen.svelte'
 
   const titles: Record<string, string> = {
     delivery: '納品書をつくる',
@@ -54,6 +55,8 @@
   <SalesScreen onHome={home} />
 {:else if screen === 'search'}
   <SearchScreen onHome={home} />
+{:else if screen === 'insights'}
+  <InsightsScreen onHome={home} />
 {:else if screen === 'admin'}
   <AdminLogin onBack={home} onUnlocked={() => (screen = 'admin-menu')} />
 {:else if screen === 'admin-menu'}

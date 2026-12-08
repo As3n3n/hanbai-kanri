@@ -1,20 +1,54 @@
 <script lang="ts">
   // 1. 得意先を選ぶ：お得意様を大きいボタンで。「ほかの得意先」で全部の一覧（名前で検索）
   //  見積書では「台帳にない名前を書く」、売上明細・伝票さがしでは「全部の得意先」も出せる
+  //  納品書では「台帳にない名前」を台帳に入れてから選べる（見積書で書いた名前が候補に出る）
   import { onMount } from 'svelte'
-  import { api, errorText, type Customer } from '../../lib/api'
+  import { api, errorText, type Customer, type NewName } from '../../lib/api'
+  import { jpDate } from '../../lib/format'
+  import Confirm from '../../lib/ui/Confirm.svelte'
 
   let {
     onPick,
     lead = 'どこの納品書ですか？',
     onFreeName,
     onAll,
+    allowNew = false,
   }: {
     onPick: (c: Customer) => void
     lead?: string
     onFreeName?: (name: string) => void
     onAll?: () => void
+    /** 台帳にない名前を、台帳に入れてから選べるようにする（納品書） */
+    allowNew?: boolean
   } = $props()
+
+  let adding = $state(false)
+  let newNames = $state<NewName[]>([])
+  let newName = $state('')
+  let newHonorific = $state('様')
+  let askAdd = $state<{ name: string; honorific: string } | null>(null)
+
+  async function startAdding() {
+    adding = true
+    newName = ''
+    newHonorific = '様'
+    try {
+      newNames = await api.customersUnregistered()
+    } catch (e) {
+      error = errorText(e)
+    }
+  }
+
+  async function addAndPick() {
+    if (!askAdd) return
+    const { name, honorific } = askAdd
+    askAdd = null
+    try {
+      onPick(await api.customerAddQuick(name, honorific))
+    } catch (e) {
+      error = errorText(e)
+    }
+  }
 
   let writing = $state(false)
   let freeName = $state('')
@@ -53,6 +87,37 @@
       <p>得意先台帳がまだ入っていません。</p>
       <p>管理者メニューの「台帳の取り込み」から入れてください。</p>
     </div>
+  {:else if adding}
+    <div class="stack free">
+      {#if newNames.length > 0}
+        <p class="lead">見積書で書いた名前から選ぶ</p>
+        {#each newNames as n (n.name)}
+          <button class="btn big row" onclick={() => (askAdd = { name: n.name, honorific: n.honorific })}>
+            <span class="name">{n.name} {n.honorific}</span>
+            <span class="sub">見積書 {jpDate(n.last_date, false)}</span>
+          </button>
+        {/each}
+        <p class="lead">または、名前を書く</p>
+      {/if}
+      <label>
+        <span class="label">得意先の名前（台帳にない名前）</span>
+        <input class="input" bind:value={newName} placeholder="例：〇〇呉服店" {@attach (el) => el.focus()} />
+      </label>
+      <div class="hon">
+        <span class="label">敬称</span>
+        {#each ['様', '御中'] as h (h)}
+          <button class="btn" class:primary={newHonorific === h} aria-pressed={newHonorific === h} onclick={() => (newHonorific = h)}>
+            {newHonorific === h ? '✔ ' : ''}{h}
+          </button>
+        {/each}
+      </div>
+      <div class="row2">
+        <button class="btn" onclick={() => (adding = false)}>やめる</button>
+        <button class="btn primary" disabled={!newName.trim()} onclick={() => (askAdd = { name: newName.trim(), honorific: newHonorific })}>
+          この名前で次へ
+        </button>
+      </div>
+    </div>
   {:else if writing && onFreeName}
     <div class="stack free">
       <label>
@@ -80,6 +145,9 @@
     {#if onFreeName}
       <button class="btn big other" onclick={() => (writing = true)}>台帳にない名前を書く</button>
     {/if}
+    {#if allowNew}
+      <button class="btn big other" onclick={startAdding}>台帳にない名前（見積書で書いた名前など）</button>
+    {/if}
   {:else}
     <div class="search">
       <label class="grow">
@@ -91,6 +159,7 @@
       {/if}
       {#if onAll}<button class="btn primary" onclick={onAll}>全部の得意先</button>{/if}
       {#if onFreeName}<button class="btn" onclick={() => (writing = true)}>台帳にない名前</button>{/if}
+      {#if allowNew}<button class="btn" onclick={startAdding}>台帳にない名前</button>{/if}
     </div>
     <div class="list stack">
       {#each all as c (c.code)}
@@ -105,7 +174,27 @@
   {/if}
 </main>
 
+{#if askAdd}
+  <Confirm question="この名前を得意先台帳に入れて、納品書をつくりますか？" yesLabel="台帳に入れて次へ" noLabel="やめる" danger={false} onYes={addAndPick} onNo={() => (askAdd = null)}>
+    <div>{askAdd.name} {askAdd.honorific}</div>
+    <div class="sub-note">住所・電話などは、あとで管理者メニューの「得意先台帳」から入れられます。</div>
+  </Confirm>
+{/if}
+
 <style>
+  .hon {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .hon .btn {
+    min-width: 160px;
+  }
+  .sub-note {
+    font-size: 24px;
+    font-weight: 400;
+    margin-top: 12px;
+  }
   main {
     max-width: 1100px;
     margin: 0 auto;

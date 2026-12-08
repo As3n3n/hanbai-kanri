@@ -9,6 +9,8 @@ pub const EXTRA_BACKUP_DIR: &str = "extra_backup_dir";
 pub const PRINTER_NAME: &str = "printer_name";
 /// 画面の拡大率（％。100〜200）
 pub const UI_ZOOM: &str = "ui_zoom";
+/// 売れ筋・お得意様の傾向（"1" で ON）
+pub const FEATURE_INSIGHTS: &str = "feature_insights";
 /// 自社情報（帳票に差し込む）
 pub const COMPANY_NAME: &str = "company.name";
 pub const COMPANY_POSTAL: &str = "company.postal";

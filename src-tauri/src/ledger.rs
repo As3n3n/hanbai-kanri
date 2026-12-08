@@ -478,6 +478,93 @@ pub fn delete_customer(conn: &Connection, code: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// 見積書で書いた「台帳にない名前」（まだ台帳に入っていないもの。新しい順）
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct NewName {
+    pub name: String,
+    pub honorific: String,
+    pub last_date: String,
+}
+
+pub fn unregistered_names(conn: &Connection) -> rusqlite::Result<Vec<NewName>> {
+    let mut stmt = conn.prepare(
+        "SELECT e.customer_name, e.honorific, MAX(e.date) FROM estimates e
+         WHERE e.customer_code = ''
+           AND NOT EXISTS (SELECT 1 FROM customers c WHERE c.name = e.customer_name)
+         GROUP BY e.customer_name ORDER BY MAX(e.date) DESC, MAX(e.id) DESC LIMIT 20",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(NewName {
+            name: r.get(0)?,
+            honorific: r.get(1)?,
+            last_date: r.get(2)?,
+        })
+    })?;
+    rows.collect()
+}
+
+/// 納品書をつくる途中で、台帳にない名前を台帳に入れる（番号は今ある番号の次）。
+/// 同じ名前がもう台帳にあれば、それを返す。その名前で書いた見積書も、この得意先に結びつける
+pub fn add_customer_quick(
+    conn: &Connection,
+    name: &str,
+    honorific: &str,
+) -> Result<Customer, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("名前を入れてください".into());
+    }
+    let e = |x: rusqlite::Error| x.to_string();
+    let existing: Option<String> = conn
+        .query_row("SELECT code FROM customers WHERE name = ?1", [name], |r| {
+            r.get(0)
+        })
+        .optional()
+        .map_err(e)?;
+    let code = match existing {
+        Some(code) => code,
+        None => {
+            let mut stmt = conn.prepare("SELECT code FROM customers").map_err(e)?;
+            let codes: Vec<String> = stmt
+                .query_map([], |r| r.get(0))
+                .map_err(e)?
+                .collect::<Result<_, _>>()
+                .map_err(e)?;
+            let mut next = codes
+                .iter()
+                .filter_map(|c| code_number(c))
+                .max()
+                .unwrap_or(0)
+                + 1;
+            while codes.iter().any(|c| code_number(c) == Some(next)) {
+                next += 1;
+            }
+            let code = format!("{next:03}");
+            save_customer(
+                conn,
+                &Customer {
+                    code: code.clone(),
+                    name: name.into(),
+                    honorific: honorific.into(),
+                    closing_day: 20,
+                    memo: "納品書をつくるときに足した得意先（住所などはまだ）".into(),
+                    ..Default::default()
+                },
+                None,
+            )?;
+            code
+        }
+    };
+    conn.execute(
+        "UPDATE estimates SET customer_code = ?1 WHERE customer_code = '' AND customer_name = ?2",
+        params![code, name],
+    )
+    .map_err(e)?;
+    get_customer(conn, &code)
+        .map_err(e)?
+        .ok_or_else(|| "得意先を台帳に入れられませんでした".to_string())
+}
+
 // ---------------- メモ行の定型文 ----------------
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -704,5 +791,50 @@ mod tests {
     fn halfwidth() {
         assert_eq!(normalize_code(" ３０１－１ "), "301-1");
         assert_eq!(to_halfwidth("ＡＢＣ　１"), "ABC 1");
+    }
+
+    #[test]
+    fn quick_customer_from_estimate_name() {
+        let conn = crate::db::open_memory();
+        for code in ["008", "110"] {
+            save_customer(
+                &conn,
+                &Customer {
+                    code: code.into(),
+                    name: format!("店{code}"),
+                    closing_day: 20,
+                    ..Default::default()
+                },
+                None,
+            )
+            .unwrap();
+        }
+        conn.execute(
+            "INSERT INTO estimates (number, customer_code, customer_name, honorific, date, tax_rate,
+               subtotal, tax, total, created_at, updated_at)
+             VALUES ('M1', '', 'テスト呉服店', '御中', '2026-12-01', 10, 0, 0, 0, '', '')",
+            [],
+        )
+        .unwrap();
+        let names = unregistered_names(&conn).unwrap();
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0].honorific, "御中");
+
+        let c = add_customer_quick(&conn, " テスト呉服店 ", "御中").unwrap();
+        assert_eq!(c.code, "111");
+        assert_eq!(c.honorific, "御中");
+        assert!(unregistered_names(&conn).unwrap().is_empty());
+        let linked: String = conn
+            .query_row("SELECT customer_code FROM estimates", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(linked, "111");
+        // 同じ名前なら、新しくはつくらない
+        assert_eq!(
+            add_customer_quick(&conn, "テスト呉服店", "様")
+                .unwrap()
+                .code,
+            "111"
+        );
+        assert!(add_customer_quick(&conn, "  ", "様").is_err());
     }
 }

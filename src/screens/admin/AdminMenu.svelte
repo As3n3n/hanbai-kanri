@@ -16,6 +16,7 @@
   import Cancellations from './Cancellations.svelte'
   import Display from './Display.svelte'
   import Restore from './Restore.svelte'
+  import Features from './Features.svelte'
 
   let { onClose, onUpdateFound }: { onClose: () => void; onUpdateFound: (u: UpdateInfo) => void } = $props()
 
@@ -41,6 +42,7 @@
     { key: 'cancel', label: '締め・入金の取り消し' },
     { key: 'display', label: '画面の大きさ・プリンタ' },
     { key: 'restore', label: 'バックアップ（もどす・保存先）' },
+    { key: 'features', label: '便利機能の ON・OFF' },
   ]
 
   async function refresh() {
@@ -130,6 +132,8 @@
   <Display onBack={closeSub} />
 {:else if sub === 'restore'}
   <Restore onBack={closeSub} />
+{:else if sub === 'features'}
+  <Features onBack={closeSub} />
 {:else}
 <ScreenHeader title="管理者メニュー" onBack={close} backLabel="とじる" />
 <main class="stack">

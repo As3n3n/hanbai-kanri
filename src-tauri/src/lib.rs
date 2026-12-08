@@ -7,6 +7,7 @@ mod delivery;
 mod estimate;
 mod history;
 mod import;
+mod insights;
 mod ledger;
 mod maintenance;
 mod money;
@@ -283,6 +284,13 @@ pub fn run() {
             commands::payments_recent,
             commands::openings_list,
             commands::opening_set,
+            commands::customers_unregistered,
+            commands::customer_add_quick,
+            commands::insights_enabled,
+            commands::insights_set_enabled,
+            commands::insights_best_sellers,
+            commands::insights_customer,
+            commands::insights_hints,
             commands::ui_zoom_get,
             commands::ui_zoom_set,
             commands::printers_list,

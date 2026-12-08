@@ -205,6 +205,55 @@ export type NoteRow = { date: string; number: string; subtotal: number; tax: num
 export type InvoiceDetail = { invoice: Invoice; notes: NoteRow[] }
 
 export type PrinterInfo = { selected: string | null; printers: string[] }
+
+/** 見積書で書いた、台帳にない名前 */
+export type NewName = { name: string; honorific: string; last_date: string }
+
+export type BestSeller = {
+  code: string
+  name: string
+  unit: string
+  quantity: number
+  amount: number
+  times: number
+  customers: number
+  prev_quantity: number
+  prev_amount: number
+}
+export type MonthTotal = { month: string; total: number }
+export type Habit = {
+  code: string
+  name: string
+  unit: string
+  times: number
+  quantity: number
+  last_date: string
+  avg_days: number | null
+  days_since: number
+}
+export type CustomerTrend = {
+  code: string
+  name: string
+  year_total: number
+  last_year_total: number
+  months: MonthTotal[]
+  order_count: number
+  last_date: string | null
+  days_since_last: number | null
+  avg_interval: number | null
+  habits: Habit[]
+  due: Habit[]
+}
+export type QuietCustomer = { code: string; name: string; last_date: string; days_since: number; avg_interval: number }
+export type YearChange = { code: string; name: string; this_year: number; last_year: number }
+export type Hints = {
+  quiet: QuietCustomer[]
+  up: YearChange[]
+  down: YearChange[]
+  hot: BestSeller[]
+  hot_from: string
+  hot_to: string
+}
 export type BackupEntry = { path: string; when: string; reason: string; size_kb: number }
 
 export const api = {
@@ -308,6 +357,14 @@ export const api = {
     invoke<void>('shipping_table_save', { effectiveFrom, tiers }),
   shippingTableDelete: (id: number) => invoke<void>('shipping_table_delete', { id }),
   invoicesRecent: () => invoke<Invoice[]>('invoices_recent'),
+  customersUnregistered: () => invoke<NewName[]>('customers_unregistered'),
+  customerAddQuick: (name: string, honorific: string) =>
+    invoke<Customer>('customer_add_quick', { name, honorific }),
+  insightsEnabled: () => invoke<boolean>('insights_enabled'),
+  insightsSetEnabled: (on: boolean) => invoke<void>('insights_set_enabled', { on }),
+  insightsBestSellers: (from: string, to: string) => invoke<BestSeller[]>('insights_best_sellers', { from, to }),
+  insightsCustomer: (code: string) => invoke<CustomerTrend>('insights_customer', { code }),
+  insightsHints: () => invoke<Hints>('insights_hints'),
   uiZoomGet: () => invoke<number>('ui_zoom_get'),
   uiZoomSet: (percent: number) => invoke<void>('ui_zoom_set', { percent }),
   printersList: () => invoke<PrinterInfo>('printers_list'),

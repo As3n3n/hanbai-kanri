@@ -11,8 +11,8 @@ use crate::delivery::{self, Draft, Line};
 use crate::ledger::{self, Customer, Product};
 use crate::money::{self, ShippingTier};
 use crate::{
-    backup, billing, estimate, history, import, maintenance, numbering, payment, print, settings,
-    AppState, CmdResult,
+    backup, billing, estimate, history, import, insights, maintenance, numbering, payment, print,
+    settings, AppState, CmdResult,
 };
 
 fn e(x: impl ToString) -> String {
@@ -633,6 +633,72 @@ pub fn apply_zoom(app: &AppHandle, percent: u32) {
             log::warn!("拡大率を変えられませんでした: {x}");
         }
     }
+}
+
+// ---------------- 台帳にない名前（納品書から台帳に入れる） ----------------
+
+#[tauri::command]
+pub fn customers_unregistered(state: State<AppState>) -> CmdResult<Vec<ledger::NewName>> {
+    ledger::unregistered_names(&state.db.lock().unwrap()).map_err(e)
+}
+
+#[tauri::command]
+pub fn customer_add_quick(
+    state: State<AppState>,
+    name: String,
+    honorific: String,
+) -> CmdResult<Customer> {
+    ledger::add_customer_quick(&state.db.lock().unwrap(), &name, &honorific)
+}
+
+// ---------------- 売れ筋・お得意様の傾向（管理者メニューで ON のときだけ） ----------------
+
+fn require_insights(state: &AppState) -> CmdResult<()> {
+    if insights::enabled(&state.db.lock().unwrap()).map_err(e)? {
+        Ok(())
+    } else {
+        Err("この機能は管理者メニューで OFF になっています".into())
+    }
+}
+
+#[tauri::command]
+pub fn insights_enabled(state: State<AppState>) -> CmdResult<bool> {
+    insights::enabled(&state.db.lock().unwrap()).map_err(e)
+}
+
+#[tauri::command]
+pub fn insights_set_enabled(state: State<AppState>, on: bool) -> CmdResult<()> {
+    state.require_admin()?;
+    insights::set_enabled(&state.db.lock().unwrap(), on).map_err(e)
+}
+
+#[tauri::command]
+pub fn insights_best_sellers(
+    state: State<AppState>,
+    from: String,
+    to: String,
+) -> CmdResult<Vec<insights::BestSeller>> {
+    require_insights(&state)?;
+    insights::best_sellers(&state.db.lock().unwrap(), &from, &to, 30)
+}
+
+#[tauri::command]
+pub fn insights_customer(
+    state: State<AppState>,
+    code: String,
+) -> CmdResult<insights::CustomerTrend> {
+    require_insights(&state)?;
+    insights::customer_trend(
+        &state.db.lock().unwrap(),
+        &code,
+        chrono::Local::now().date_naive(),
+    )
+}
+
+#[tauri::command]
+pub fn insights_hints(state: State<AppState>) -> CmdResult<insights::Hints> {
+    require_insights(&state)?;
+    insights::hints(&state.db.lock().unwrap(), chrono::Local::now().date_naive())
 }
 
 #[tauri::command]

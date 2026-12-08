@@ -128,6 +128,7 @@
 
   {#if step === 1}
     <StepCustomer
+      allowNew
       onPick={(c) => {
         customer = c
         step = 2

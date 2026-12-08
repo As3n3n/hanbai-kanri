@@ -1,14 +1,14 @@
 <script lang="ts">
   // ホーム画面。大きなボタンを縦に並べる（要件 1章）。右に未入金の一覧と合計
   import { onMount } from 'svelte'
-  import { api, type UnpaidSummary } from '../lib/api'
+  import { api, type Hints, type UnpaidSummary } from '../lib/api'
   import { yen } from '../lib/format'
 
   let { go }: { go: (screen: string) => void } = $props()
 
-  const items = [
+  const base = [
     { key: 'estimate', label: '見積書をつくる' },
-    { key: 'delivery', label: '納品書をつくる', primary: true },
+    { key: 'delivery', label: '納品書をつくる' },
     { key: 'invoice', label: '合計請求書をつくる（20日締め）' },
     { key: 'payment', label: '入金を記録する' },
     { key: 'sales', label: '売上明細を見る' },
@@ -16,10 +16,16 @@
   ]
 
   let unpaid = $state<UnpaidSummary | null>(null)
+  /** 売れ筋・お得意様の傾向（管理者メニューで ON のときだけ出す） */
+  let insights = $state(false)
+  let hints = $state<Hints | null>(null)
+  let items = $derived(insights ? [...base, { key: 'insights', label: '売れ筋・お得意様の傾向' }] : base)
 
   onMount(async () => {
     try {
       unpaid = await api.unpaidSummary()
+      insights = await api.insightsEnabled()
+      if (insights) hints = await api.insightsHints()
     } catch (e) {
       console.warn(e)
     }
@@ -31,10 +37,13 @@
   <div class="columns">
     <nav class="stack">
       {#each items as item (item.key)}
-        <button class="btn big" class:primary={item.primary} onclick={() => go(item.key)}>
+        <button class="btn big" onclick={() => go(item.key)}>
           <span class="label-text">{item.label}</span>
           {#if item.key === 'payment' && unpaid && unpaid.count > 0}
             <span class="badge">未入金 {unpaid.count}件</span>
+          {/if}
+          {#if item.key === 'insights' && hints && hints.quiet.length > 0}
+            <span class="badge info">注文の間があいている {hints.quiet.length}軒</span>
           {/if}
         </button>
       {/each}
@@ -96,6 +105,10 @@
     background: var(--danger);
     color: #fff;
     font-size: 26px;
+  }
+  .badge.info {
+    background: #fff;
+    color: var(--text);
   }
   .unpaid {
     display: flex;
