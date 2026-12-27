@@ -9,19 +9,13 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 10pt; }
-  .sheet { width: 210mm; height: 297mm; padding: 14mm 14mm 12mm; display: flex; flex-direction: column; gap: 3mm; overflow: hidden; break-after: page; }
+  .sheet { width: 210mm; height: 297mm; padding: 0 14mm 12mm; display: flex; flex-direction: column; gap: 3mm; overflow: hidden; break-after: page; }
   .sheet:last-child { break-after: auto; }
 
-  .head { display: flex; justify-content: space-between; align-items: flex-start; }
-  h1 { font-size: 22pt; letter-spacing: 0.4em; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
+  h1 { font-size: 22pt; letter-spacing: 0.3em; white-space: nowrap; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
   .meta { text-align: right; font-size: 10pt; line-height: 1.5; }
 
-  .parties { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; }
-  .to { width: 92mm; padding-top: 2mm; }
-  .addr { font-size: 9.5pt; line-height: 1.4; }
-  .to-name { font-size: 15pt; margin-top: 2mm; padding-bottom: 1mm; border-bottom: 0.3mm solid #000; }
-  .to-name .hon { font-size: 12pt; margin-left: 2mm; }
-  .right { display: flex; flex-direction: column; align-items: flex-end; gap: 2mm; }
+  /* 窓つき封筒の宛先（envelope.rs） */{{ENVELOPE_CSS}}
   .from { font-size: 9pt; line-height: 1.45; text-align: right; }
   .from-name { font-size: 12pt; font-weight: bold; }
   /* ハンコ枠 3 つ */
@@ -30,11 +24,12 @@
   .lead { font-size: 10pt; }
 
   .summary { display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm; }
+  .summary > div:first-child { display: flex; flex-direction: column; gap: 1.5mm; }
   .amount { display: flex; align-items: baseline; gap: 6mm; width: 110mm; padding: 2mm 4mm; border: 0.5mm solid #000; }
   .amount span { font-size: 11pt; }
   .amount b { font-size: 17pt; font-variant-numeric: tabular-nums; }
   .amount small { font-size: 8.5pt; }
-  .terms { font-size: 10pt; line-height: 1.6; text-align: right; }
+  .terms { display: flex; gap: 8mm; font-size: 10pt; }
   .terms span { margin-right: 3mm; font-size: 9pt; }
 
   table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt; }

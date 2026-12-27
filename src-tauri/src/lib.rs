@@ -4,6 +4,7 @@ mod billing;
 mod commands;
 mod db;
 mod delivery;
+mod envelope;
 mod estimate;
 mod history;
 mod import;

@@ -10,7 +10,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 
 use crate::delivery::{esc, jp_date, yen, Company};
-use crate::{ledger, numbering};
+use crate::{envelope, ledger, numbering};
 
 /// いまは全得意先が 20 日締め（得意先ごとの締め日は将来のために台帳に持っている）
 pub const CLOSING_DAY: u32 = 20;
@@ -394,7 +394,9 @@ pub fn render(
             ));
         }
     }
-    include_str!("print_invoice.html").replace("{{SHEETS}}", &sheets)
+    include_str!("print_invoice.html")
+        .replace("{{ENVELOPE_CSS}}", envelope::CSS)
+        .replace("{{SHEETS}}", &sheets)
 }
 
 fn render_sheet(
@@ -430,35 +432,7 @@ fn render_sheet(
         r#"<div class="totals cont">次の紙に続きます</div>"#.to_string()
     };
 
-    // 宛先（郵便番号・住所・会社名・部署・担当）
-    let mut to = String::new();
-    if let Some(c) = customer {
-        if !c.postal.is_empty() {
-            to.push_str(&format!(r#"<div class="addr">〒{}</div>"#, esc(&c.postal)));
-        }
-        for a in [&c.address1, &c.address2] {
-            if !a.is_empty() {
-                to.push_str(&format!(r#"<div class="addr">{}</div>"#, esc(a)));
-            }
-        }
-    }
-    to.push_str(&format!(
-        r#"<div class="to-name">{} <span class="hon">{}</span></div>"#,
-        esc(&inv.customer_name),
-        esc(&inv.honorific)
-    ));
-    if let Some(c) = customer {
-        let sub: Vec<&str> = [c.dept.as_str(), c.person.as_str()]
-            .into_iter()
-            .filter(|s| !s.is_empty())
-            .collect();
-        if !sub.is_empty() {
-            to.push_str(&format!(
-                r#"<div class="to-sub">{}</div>"#,
-                esc(&sub.join("　"))
-            ));
-        }
-    }
+    let to = envelope::address(customer, &inv.customer_name, &inv.honorific);
 
     let mut from = format!(r#"<div class="from-name">{}</div>"#, esc(&company.name));
     if !company.postal.is_empty() || !company.address.is_empty() {
@@ -484,20 +458,20 @@ fn render_sheet(
         _ => String::new(),
     };
     let page_label = if pages > 1 {
-        format!("<div>{page} / {pages} 枚目</div>")
+        format!("　{page} / {pages} 枚目")
     } else {
         String::new()
     };
 
     format!(
         r#"<div class="sheet">
-  <div class="head">
-    <h1>合計請求書</h1>
-    <div class="meta"><div>No. {number}</div><div>{closing}締め</div>{period}{page_label}</div>
-  </div>
-  <div class="parties">
-    <div class="to">{to}</div>
-    <div class="from">{from}</div>
+  <div class="top">
+    {to}
+    <div class="topright">
+      <h1>合計請求書</h1>
+      <div class="meta"><div>No. {number}{page_label}</div><div>{closing}締め</div>{period}</div>
+      <div class="from">{from}</div>
+    </div>
   </div>
   <div class="lead">下記の通りご請求申し上げます。</div>
   <div class="amount"><span>ご請求額</span><b>{total} 円</b></div>

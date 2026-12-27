@@ -9,19 +9,13 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { font-family: 'BIZ UDGothic', 'BIZ UDゴシック', sans-serif; color: #000; font-size: 10.5pt; }
-  .sheet { width: 210mm; height: 297mm; padding: 16mm 18mm 14mm; display: flex; flex-direction: column; gap: 4mm; overflow: hidden; break-after: page; }
+  .sheet { width: 210mm; height: 297mm; padding: 0 18mm 14mm; display: flex; flex-direction: column; gap: 4mm; overflow: hidden; break-after: page; }
   .sheet:last-child { break-after: auto; }
 
-  .head { display: flex; justify-content: space-between; align-items: flex-start; }
-  h1 { font-size: 22pt; letter-spacing: 0.4em; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
+  h1 { font-size: 22pt; letter-spacing: 0.3em; white-space: nowrap; margin: 0; padding: 0 3mm 1mm; border-bottom: 0.8mm double #000; font-weight: bold; }
   .meta { text-align: right; font-size: 10pt; line-height: 1.5; }
 
-  .parties { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; margin-top: 2mm; }
-  .to { width: 95mm; }
-  .addr { font-size: 10pt; line-height: 1.4; }
-  .to-name { font-size: 15pt; margin-top: 2mm; padding-bottom: 1mm; border-bottom: 0.3mm solid #000; }
-  .to-name .hon { font-size: 12pt; margin-left: 2mm; }
-  .to-sub { font-size: 10pt; margin-top: 1mm; }
+  /* 窓つき封筒の宛先（envelope.rs） */{{ENVELOPE_CSS}}
   .from { font-size: 9pt; line-height: 1.45; text-align: right; }
   .from-name { font-size: 12pt; font-weight: bold; }
   .lead { font-size: 10pt; margin-top: 2mm; }

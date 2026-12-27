@@ -5,7 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
 use crate::delivery::{self, esc, jp_date, yen, Company, Line, Saved};
-use crate::{ledger, money, numbering};
+use crate::{envelope, ledger, money, numbering};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Draft {
@@ -220,7 +220,9 @@ pub fn render(e: &Estimate, customer: Option<&ledger::Customer>, company: &Compa
     for (i, lines) in pages.iter().enumerate() {
         sheets.push_str(&render_sheet(e, customer, company, lines, i + 1, count));
     }
-    include_str!("print_estimate.html").replace("{{SHEETS}}", &sheets)
+    include_str!("print_estimate.html")
+        .replace("{{ENVELOPE_CSS}}", envelope::CSS)
+        .replace("{{SHEETS}}", &sheets)
 }
 
 fn render_sheet(
@@ -277,22 +279,7 @@ fn render_sheet(
         String::new()
     };
 
-    let mut to = String::new();
-    if let Some(c) = customer {
-        if !c.postal.is_empty() {
-            to.push_str(&format!(r#"<div class="addr">〒{}</div>"#, esc(&c.postal)));
-        }
-        for a in [&c.address1, &c.address2] {
-            if !a.is_empty() {
-                to.push_str(&format!(r#"<div class="addr">{}</div>"#, esc(a)));
-            }
-        }
-    }
-    to.push_str(&format!(
-        r#"<div class="to-name">{} <span class="hon">{}</span></div>"#,
-        esc(&e.customer_name),
-        esc(&e.honorific)
-    ));
+    let to = envelope::address(customer, &e.customer_name, &e.honorific);
 
     let mut from = format!(r#"<div class="from-name">{}</div>"#, esc(&company.name));
     if !company.postal.is_empty() || !company.address.is_empty() {
@@ -313,14 +300,16 @@ fn render_sheet(
         from.push_str(&format!("<div>{telfax}</div>"));
     }
 
-    let mut meta = format!(
-        "<div>No. {}</div><div>{}</div>",
+    let page_label = if pages > 1 {
+        format!("　{page} / {pages} 枚目")
+    } else {
+        String::new()
+    };
+    let meta = format!(
+        "<div>No. {}{page_label}</div><div>{}</div>",
         esc(&e.number),
         jp_date(&e.date)
     );
-    if pages > 1 {
-        meta.push_str(&format!("<div>{page} / {pages} 枚目</div>"));
-    }
     let mut terms = String::new();
     if let Some(d) = &e.due_date {
         terms.push_str(&format!("<div><span>納品期日</span>{}</div>", jp_date(d)));
@@ -331,21 +320,21 @@ fn render_sheet(
 
     format!(
         r#"<div class="sheet">
-  <div class="head">
-    <h1>御見積書</h1>
-    <div class="meta">{meta}</div>
-  </div>
-  <div class="parties">
-    <div class="to">{to}</div>
-    <div class="right">
+  <div class="top">
+    {to}
+    <div class="topright">
+      <h1>御見積書</h1>
+      <div class="meta">{meta}</div>
       <div class="from">{from}</div>
-      <div class="stamps"><div></div><div></div><div></div></div>
     </div>
   </div>
-  <div class="lead">下記の通り御見積り申し上げます。</div>
   <div class="summary">
-    <div class="amount"><span>御見積金額</span><b>{total} 円</b><small>（税込）</small></div>
-    <div class="terms">{terms}</div>
+    <div>
+      <div class="lead">下記の通り御見積り申し上げます。</div>
+      <div class="amount"><span>御見積金額</span><b>{total} 円</b><small>（税込）</small></div>
+      <div class="terms">{terms}</div>
+    </div>
+    <div class="stamps"><div></div><div></div><div></div></div>
   </div>
   <table>
     <colgroup><col style="width:16mm"><col><col style="width:15mm"><col style="width:12mm"><col style="width:20mm"><col style="width:24mm"><col style="width:32mm"></colgroup>
