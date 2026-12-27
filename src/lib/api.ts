@@ -62,6 +62,31 @@ export type ImportReport = {
   unpriced: number
   needs_review: number
 }
+export type PastGroup = { found: number; found_total: number; imported: number; empty: number }
+export type PastReport = {
+  deliveries: PastGroup | null
+  invoices: PastGroup | null
+  payments: PastGroup | null
+  last_closing: string | null
+  open_notes: { number: string; date: string; customer_name: string; total: number }[]
+  renumbered: string[]
+  conflicts: string[]
+  unknown_customers: string[]
+  adjusted_lines: number
+  ignored: string[]
+  next_number: string | null
+}
+export type PastInvoice = {
+  prev_billed: number
+  received: number
+  fee: number
+  carryover: number
+  subtotal: number
+  tax: number
+  total: number
+  billed: number
+  notes: { date: string; number: string; subtotal: number; tax: number; total: number }[]
+}
 export type ReviewItem = {
   id: number
   kind: 'product' | 'customer'
@@ -136,6 +161,7 @@ export type Note = {
   tax: number
   total: number
   invoice_id: number | null
+  settled: boolean
   lines: Line[]
 }
 export type EstimateDraft = {
@@ -158,7 +184,8 @@ export type Estimate = EstimateDraft & {
 }
 export type SlipKind = 'delivery' | 'estimate' | 'invoice' | 'payment'
 export type Slip = {
-  kind: SlipKind
+  /** past_ は販売らくだから取り込んだ分 */
+  kind: SlipKind | 'past_invoice' | 'past_payment'
   id: number
   number: string
   date: string
@@ -321,7 +348,7 @@ export const api = {
 
   // 前の伝票・売上明細
   invoiceLoad: (id: number) => invoke<InvoiceDetail>('invoice_load', { id }),
-  periodPreset: (which: 'this' | 'last' | 'year') => invoke<Range>('period_preset', { which }),
+  periodPreset: (which: 'this' | 'last' | 'year' | 'last_year') => invoke<Range>('period_preset', { which }),
   slipsSearch: (kind: SlipKind, customerCode: string | null, from: string, to: string) =>
     invoke<Slip[]>('slips_search', { kind, customerCode, from, to }),
   salesReport: (customerCode: string | null, from: string, to: string) =>
@@ -335,6 +362,9 @@ export const api = {
   importPickFile: () => invoke<string | null>('import_pick_file'),
   importLedger: (kind: 'products' | 'customers', path: string) =>
     invoke<ImportReport>('import_ledger', { kind, path }),
+  pastPickFiles: () => invoke<string[]>('past_pick_files'),
+  pastImport: (paths: string[], commit: boolean) => invoke<PastReport>('past_import', { paths, commit }),
+  pastInvoiceLoad: (id: number) => invoke<PastInvoice>('past_invoice_load', { id }),
   reviewsList: () => invoke<ReviewItem[]>('reviews_list'),
   reviewResolve: (id: number) => invoke<void>('review_resolve', { id }),
   productsAll: () => invoke<Product[]>('products_all'),

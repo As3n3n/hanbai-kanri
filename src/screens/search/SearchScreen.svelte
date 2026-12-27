@@ -7,6 +7,7 @@
     type Estimate,
     type InvoiceDetail,
     type Note,
+    type PastInvoice,
     type Range,
     type Slip,
     type SlipKind,
@@ -27,7 +28,7 @@
     { key: 'invoice', label: '合計請求書' },
     { key: 'payment', label: '入金' },
   ]
-  const kindLabel = (k: SlipKind) => KINDS.find((x) => x.key === k)?.label ?? ''
+  const kindLabel = (k: Slip['kind']) => KINDS.find((x) => x.key === k.replace('past_', ''))?.label ?? ''
   const titles = ['伝票の種類を選ぶ', '得意先を選ぶ', '期間を選ぶ', '伝票を選ぶ']
 
   let step = $state(1)
@@ -40,7 +41,7 @@
 
   /** 開いている伝票 */
   let open = $state<
-    | { slip: Slip; note?: Note; estimate?: Estimate; invoice?: InvoiceDetail }
+    | { slip: Slip; note?: Note; estimate?: Estimate; invoice?: InvoiceDetail; past?: PastInvoice }
     | null
   >(null)
   let status = $state<{ busy: boolean; ok: boolean; text: string } | null>(null)
@@ -68,6 +69,7 @@
       if (s.kind === 'delivery') open = { slip: s, note: await api.deliveryLoad(s.id) }
       else if (s.kind === 'estimate') open = { slip: s, estimate: await api.estimateLoad(s.id) }
       else if (s.kind === 'invoice') open = { slip: s, invoice: await api.invoiceLoad(s.id) }
+      else if (s.kind === 'past_invoice') open = { slip: s, past: await api.pastInvoiceLoad(s.id) }
       else open = { slip: s }
     } catch (e) {
       error = errorText(e)
@@ -84,7 +86,7 @@
   let counted = $derived((slips ?? []).filter((s) => !(s.kind === 'invoice' && s.number === '開始残高')))
   let periodTotal = $derived(counted.reduce((sum, s) => sum + s.total, 0))
 
-  const canPrint = (s: Slip) => s.kind !== 'payment' && !(s.kind === 'invoice' && s.number === '開始残高')
+  const canPrint = (s: Slip) => s.kind !== 'payment' && !s.kind.startsWith('past_') && !(s.kind === 'invoice' && s.number === '開始残高')
 
   async function print(toPdf: boolean) {
     if (!open) return
@@ -168,7 +170,7 @@
       <section class="stack">
         <div class="card head">
           <div class="to">{s.customer_name}</div>
-          <div>{s.kind === 'invoice' ? '締め日' : '日付'}：{jpDate(s.date)}</div>
+          <div>{s.kind.endsWith('invoice') ? '締め日' : '日付'}：{jpDate(s.date)}</div>
           {#if s.status}<div>状態：<strong>{s.status}</strong></div>{/if}
           {#if open.estimate?.valid_until}<div>有効期限：{jpDate(open.estimate.valid_until)}</div>{/if}
           {#if open.note?.due_date}<div>納品期日：{jpDate(open.note.due_date)}</div>{/if}
@@ -185,7 +187,7 @@
               {/if}
             </div>
           {/each}
-          {#each open.invoice?.notes ?? [] as n (n.number)}
+          {#each open.invoice?.notes ?? open.past?.notes ?? [] as n (n.number)}
             <div class="card line inv">
               <span>{jpDate(n.date)}</span><span>{n.number}</span><span class="r">税抜 {yen(n.subtotal)} 円</span>
             </div>
@@ -197,22 +199,28 @@
       </section>
       <section class="stack">
         <div class="card sums">
-          {#if open.note || open.estimate || open.invoice}
-            {@const t = open.note ?? open.estimate ?? open.invoice?.invoice}
+          {#if open.note || open.estimate || open.invoice || open.past}
+            {@const t = open.note ?? open.estimate ?? open.invoice?.invoice ?? open.past}
             {#if t}
               <div class="sum"><span>税抜合計</span><span class="money">{yen(t.subtotal)} 円</span></div>
               <div class="sum"><span>消費税</span><span class="money">{yen(t.tax)} 円</span></div>
               <div class="sum total"><span>合計</span><span class="grand">{yen(t.total)} 円</span></div>
             {/if}
+            {#if open.past && open.past.billed !== open.past.total}
+              <div class="sum"><span>前回の請求額</span><span class="money">{yen(open.past.prev_billed)} 円</span></div>
+              <div class="sum"><span>入金（手数料を含む）</span><span class="money">{yen(open.past.received + open.past.fee)} 円</span></div>
+              <div class="sum"><span>繰越</span><span class="money">{yen(open.past.carryover)} 円</span></div>
+              <div class="sum total"><span>御請求額</span><span class="grand">{yen(open.past.billed)} 円</span></div>
+            {/if}
           {:else}
-            <div class="sum total"><span>振り込まれた額</span><span class="grand">{yen(s.total)} 円</span></div>
+            <div class="sum total"><span>{s.kind === 'past_payment' ? '受け取った額' : '振り込まれた額'}</span><span class="grand">{yen(s.total)} 円</span></div>
           {/if}
         </div>
         {#if canPrint(s)}
           <button class="btn big primary" disabled={status?.busy} onclick={() => print(false)}>印刷しなおす</button>
           <button class="btn big" disabled={status?.busy} onclick={() => print(true)}>画面で見る（PDF）</button>
         {/if}
-        {#if s.kind === 'delivery' || s.kind === 'estimate'}
+        {#if (s.kind === 'delivery' || s.kind === 'estimate') && !open.note?.settled}
           <div class="row2">
             <button class="btn big" onclick={edit}>直す</button>
             {#if s.editable}
@@ -226,6 +234,9 @@
             直すには、<strong>先に締めを取り消す必要があります</strong>。<br />
             管理者メニューの「締め・入金の取り消し」から取り消してください。
           </div>
+        {/if}
+        {#if open.note?.settled || s.kind.startsWith('past_')}
+          <p class="hint">販売らくだから取り込んだ、前の記録です。見るだけで、直すことはできません。</p>
         {/if}
         {#if s.kind === 'invoice' || s.kind === 'payment'}
           <p class="hint">取り消すときは、管理者メニューの「締め・入金の取り消し」を使います。</p>

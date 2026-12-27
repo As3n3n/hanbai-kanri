@@ -1,5 +1,5 @@
 <script lang="ts">
-  // 期間を選ぶ：「今月（締め単位）」「先月」「今年」「期間を指定」（大きいボタン。指定は大きいカレンダーで）
+  // 期間を選ぶ：「今月（締め単位）」「先月」「今年」「去年」「期間を指定」（大きいボタン。指定は大きいカレンダーで）
   import { api, errorText, type Range } from '../api'
   import { jpDate, today } from '../format'
   import Calendar from './Calendar.svelte'
@@ -13,6 +13,7 @@
     { key: 'this', label: '今月（締め単位）' },
     { key: 'last', label: '先月（締め単位）' },
     { key: 'year', label: '今年' },
+    { key: 'last_year', label: '去年' },
   ] as const
 
   async function pick(key: (typeof presets)[number]['key'], label: string) {

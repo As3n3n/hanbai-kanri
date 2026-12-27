@@ -263,21 +263,24 @@ pub fn save(conn: &mut Connection, draft: &Draft) -> Result<Saved, String> {
 
 /// 請求済み（合計請求書に入っている）なら断る
 fn check_unbilled(conn: &Connection, id: i64) -> Result<String, String> {
-    let row: Option<(String, Option<i64>)> = conn
+    let row: Option<(String, Option<i64>, bool)> = conn
         .query_row(
-            "SELECT number, invoice_id FROM delivery_notes WHERE id = ?1",
+            "SELECT number, invoice_id, settled FROM delivery_notes WHERE id = ?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()
         .map_err(|e| e.to_string())?;
     match row {
         None => Err("納品書が見つかりません".into()),
-        Some((_, Some(_))) => Err(
+        Some((_, _, true)) => {
+            Err("販売らくだから取り込んだ、締め済みの納品書です。直すことはできません".into())
+        }
+        Some((_, Some(_), _)) => Err(
             "この納品書は請求済み（合計請求書に入っています）です。先に締めを取り消す必要があります"
                 .into(),
         ),
-        Some((number, None)) => Ok(number),
+        Some((number, None, _)) => Ok(number),
     }
 }
 
@@ -332,6 +335,8 @@ pub struct Note {
     pub tax: i64,
     pub total: i64,
     pub invoice_id: Option<i64>,
+    /// 販売らくだから取り込んだ、締め済みのもの
+    pub settled: bool,
     pub lines: Vec<Line>,
 }
 
@@ -339,7 +344,7 @@ pub fn load(conn: &Connection, id: i64) -> rusqlite::Result<Option<Note>> {
     let note = conn
         .query_row(
             "SELECT id, number, customer_code, customer_name, honorific, date, due_date,
-                    tax_rate, subtotal, tax, total, invoice_id
+                    tax_rate, subtotal, tax, total, invoice_id, settled
              FROM delivery_notes WHERE id = ?1",
             [id],
             |r| {
@@ -356,6 +361,7 @@ pub fn load(conn: &Connection, id: i64) -> rusqlite::Result<Option<Note>> {
                     tax: r.get(9)?,
                     total: r.get(10)?,
                     invoice_id: r.get(11)?,
+                    settled: r.get(12)?,
                     lines: Vec::new(),
                 })
             },

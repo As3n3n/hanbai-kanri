@@ -11,8 +11,8 @@ use crate::delivery::{self, Draft, Line};
 use crate::ledger::{self, Customer, Product};
 use crate::money::{self, ShippingTier};
 use crate::{
-    backup, billing, estimate, history, import, insights, maintenance, numbering, payment, print,
-    settings, AppState, CmdResult,
+    backup, billing, estimate, history, import, insights, maintenance, numbering, past, payment,
+    print, settings, AppState, CmdResult,
 };
 
 fn e(x: impl ToString) -> String {
@@ -288,6 +288,56 @@ pub fn import_ledger(
         "customers" => import::import_customers(&mut conn, &bytes),
         _ => Err("取り込みの種類が正しくありません".into()),
     }
+}
+
+// ---------------- 販売らくだの過去の伝票 ----------------
+
+/// 伝票のファイルを選ぶ（いくつでも）
+#[tauri::command]
+pub async fn past_pick_files(app: AppHandle, state: State<'_, AppState>) -> CmdResult<Vec<String>> {
+    state.require_admin()?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("販売らくだから書き出した伝票のファイルを、まとめて選んでください")
+        .add_filter("伝票（CSV）", &["xls", "csv", "txt"])
+        .blocking_pick_files();
+    Ok(picked
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+        .collect())
+}
+
+/// commit が false なら、件数と合計を調べるだけ
+#[tauri::command]
+pub fn past_import(
+    state: State<AppState>,
+    paths: Vec<String>,
+    commit: bool,
+) -> CmdResult<past::PastReport> {
+    state.require_admin()?;
+    let mut files = Vec::new();
+    for p in &paths {
+        let bytes = std::fs::read(p).map_err(|x| format!("ファイルを読めません: {x}"))?;
+        let name = std::path::Path::new(p)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        files.push((name, bytes));
+    }
+    if commit {
+        state.backup(backup::Reason::BeforeImport)?;
+    }
+    past::import(&mut state.db.lock().unwrap(), &files, commit)
+}
+
+#[tauri::command]
+pub fn past_invoice_load(state: State<AppState>, id: i64) -> CmdResult<past::PastInvoice> {
+    past::load_invoice(&state.db.lock().unwrap(), id)
+        .map_err(e)?
+        .ok_or_else(|| "合計請求書が見つかりません".into())
 }
 
 // ---------------- 管理者：確認が必要な行 ----------------

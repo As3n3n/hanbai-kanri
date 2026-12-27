@@ -56,7 +56,8 @@ pub fn set_next(conn: &Connection, kind: &str, next: i64) -> Result<(), String> 
     let candidate = format(&prefix, next, width);
     if used
         .iter()
-        .any(|u| u >= &candidate && u.len() == candidate.len())
+        .filter_map(|u| u.strip_prefix(prefix.as_str())?.parse::<i64>().ok())
+        .any(|n| n >= next)
     {
         return Err(format!(
             "{candidate} 以降の番号はもう使われています。もっと大きい番号にしてください"

@@ -441,7 +441,13 @@ pub fn save_customer(
     r.map_err(|e| e.to_string())?;
     // コードを変えたら、伝票の得意先コードも付け替える（伝票の会社名は当時のまま）
     if let Some(orig) = original_code.filter(|o| *o != code) {
-        for table in ["delivery_notes", "invoices", "payments"] {
+        for table in [
+            "delivery_notes",
+            "invoices",
+            "payments",
+            "past_invoices",
+            "past_payments",
+        ] {
             conn.execute(
                 &format!("UPDATE {table} SET customer_code = ?1 WHERE customer_code = ?2"),
                 params![code, orig],

@@ -385,7 +385,7 @@ pub fn normalize_postal(s: &str) -> Option<String> {
 }
 
 /// 会社名の比較用（空白を除く・全角英数を半角に）
-fn name_key(s: &str) -> String {
+pub fn name_key(s: &str) -> String {
     to_halfwidth(s)
         .chars()
         .filter(|c| !c.is_whitespace())

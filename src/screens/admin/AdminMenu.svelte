@@ -4,6 +4,7 @@
   import { api, errorText, type AppInfo, type UpdateInfo } from '../../lib/api'
   import ScreenHeader from '../../lib/ui/ScreenHeader.svelte'
   import ImportLedger from './ImportLedger.svelte'
+  import ImportPast from './ImportPast.svelte'
   import Reviews from './Reviews.svelte'
   import Products from './Products.svelte'
   import Customers from './Customers.svelte'
@@ -30,6 +31,7 @@
 
   const menu = [
     { key: 'import', label: '台帳の取り込み（CSV）' },
+    { key: 'past', label: '過去の伝票の取り込み' },
     { key: 'reviews', label: '確認が必要な行' },
     { key: 'products', label: '商品台帳' },
     { key: 'customers', label: '得意先台帳' },
@@ -108,6 +110,8 @@
 
 {#if sub === 'import'}
   <ImportLedger onBack={closeSub} onReviews={() => (sub = 'reviews')} />
+{:else if sub === 'past'}
+  <ImportPast onBack={closeSub} />
 {:else if sub === 'reviews'}
   <Reviews onBack={closeSub} />
 {:else if sub === 'products'}

@@ -119,7 +119,7 @@ pub fn candidates(conn: &Connection, closing_date: &str) -> Result<Vec<Candidate
                     COUNT(*), SUM(n.subtotal), SUM(n.tax), SUM(n.total),
                     MIN(n.date) < ?2
              FROM delivery_notes n LEFT JOIN customers c ON c.code = n.customer_code
-             WHERE n.invoice_id IS NULL AND n.date <= ?1
+             WHERE n.invoice_id IS NULL AND n.settled = 0 AND n.date <= ?1
              GROUP BY n.customer_code
              ORDER BY c.favorite_order IS NULL, c.favorite_order,
                       CAST(n.customer_code AS INTEGER), n.customer_code",
@@ -201,7 +201,8 @@ pub fn create(
         let n = tx
             .execute(
                 "UPDATE delivery_notes SET invoice_id = ?1
-                 WHERE customer_code = ?2 AND invoice_id IS NULL AND date <= ?3",
+                 WHERE customer_code = ?2 AND invoice_id IS NULL AND settled = 0
+                   AND date <= ?3",
                 params![id, c.customer_code, to],
             )
             .map_err(|e| e.to_string())?;
@@ -341,11 +342,16 @@ pub struct NoteRow {
 }
 
 pub fn notes_of(conn: &Connection, invoice_id: i64) -> rusqlite::Result<Vec<NoteRow>> {
-    let mut stmt = conn.prepare(
+    notes_where(conn, "invoice_id", invoice_id)
+}
+
+/// column は invoice_id か past_invoice_id（過去の合計請求書）
+pub fn notes_where(conn: &Connection, column: &str, id: i64) -> rusqlite::Result<Vec<NoteRow>> {
+    let mut stmt = conn.prepare(&format!(
         "SELECT date, number, subtotal, tax, total FROM delivery_notes
-         WHERE invoice_id = ?1 ORDER BY date, number",
-    )?;
-    let rows = stmt.query_map([invoice_id], |r| {
+         WHERE {column} = ?1 ORDER BY date, number"
+    ))?;
+    let rows = stmt.query_map([id], |r| {
         Ok(NoteRow {
             date: r.get(0)?,
             number: r.get(1)?,

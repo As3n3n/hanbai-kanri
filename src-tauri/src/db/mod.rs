@@ -13,6 +13,7 @@ const MIGRATIONS: &[(u32, &str)] = &[
     (2, include_str!("migrations/0002_ledger_delivery.sql")),
     (3, include_str!("migrations/0003_billing.sql")),
     (4, include_str!("migrations/0004_estimates.sql")),
+    (5, include_str!("migrations/0005_past_slips.sql")),
 ];
 
 pub fn latest_version() -> u32 {

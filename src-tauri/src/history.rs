@@ -20,7 +20,8 @@ pub struct Range {
     pub to: String,
 }
 
-/// 期間のえらび方 → 日付の範囲。this = 今月（締め単位）、last = 先月（締め単位）、year = 今年
+/// 期間のえらび方 → 日付の範囲。this = 今月（締め単位）、last = 先月（締め単位）、
+/// year = 今年、last_year = 去年
 pub fn preset(today: NaiveDate, which: &str) -> Result<Range, String> {
     // 今日をふくむ締めの期間（締め日は今日以降で最初の 20 日）
     let current = {
@@ -36,6 +37,10 @@ pub fn preset(today: NaiveDate, which: &str) -> Result<Range, String> {
         "last" => billing::period(
             billing::shift_closing(current, -1, CLOSING_DAY),
             CLOSING_DAY,
+        ),
+        "last_year" => (
+            NaiveDate::from_ymd_opt(today.year() - 1, 1, 1).unwrap(),
+            NaiveDate::from_ymd_opt(today.year() - 1, 12, 31).unwrap(),
         ),
         "year" => (
             NaiveDate::from_ymd_opt(today.year(), 1, 1).unwrap(),
@@ -53,7 +58,7 @@ pub fn preset(today: NaiveDate, which: &str) -> Result<Range, String> {
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Slip {
-    /// delivery / estimate / invoice / payment
+    /// delivery / estimate / invoice / payment / past_invoice / past_payment（past_ は販売らくだの分）
     pub kind: String,
     pub id: i64,
     pub number: String,
@@ -67,7 +72,7 @@ pub struct Slip {
     pub editable: bool,
 }
 
-const LIMIT: i64 = 300;
+const LIMIT: i64 = 3000;
 
 pub fn search(
     conn: &Connection,
@@ -79,9 +84,10 @@ pub fn search(
     let sql = match kind {
         "delivery" => {
             "SELECT 'delivery', n.id, n.number, n.date, n.customer_code, n.customer_name, n.total,
-                    CASE WHEN n.invoice_id IS NULL THEN 'まだ請求していない'
+                    CASE WHEN n.settled THEN '締め済み（販売らくだ）'
+                         WHEN n.invoice_id IS NULL THEN 'まだ請求していない'
                          WHEN p.id IS NULL THEN '請求済み・未入金' ELSE '入金済み' END,
-                    n.invoice_id IS NULL
+                    n.invoice_id IS NULL AND n.settled = 0
              FROM delivery_notes n LEFT JOIN payments p ON p.invoice_id = n.invoice_id
              WHERE (?1 IS NULL OR n.customer_code = ?1) AND n.date BETWEEN ?2 AND ?3
              ORDER BY n.date DESC, n.number DESC LIMIT ?4"
@@ -98,14 +104,24 @@ pub fn search(
                     CASE WHEN p.id IS NULL THEN '未入金' ELSE '入金済み' END, 0
              FROM invoices i LEFT JOIN payments p ON p.invoice_id = i.id
              WHERE (?1 IS NULL OR i.customer_code = ?1) AND i.closing_date BETWEEN ?2 AND ?3
-             ORDER BY i.closing_date DESC, i.id DESC LIMIT ?4"
+             UNION ALL
+             SELECT 'past_invoice', id, number, closing_date, customer_code, customer_name, total,
+                    CASE WHEN billed <> total THEN '販売らくだ・繰越あり' ELSE '販売らくだ' END, 0
+             FROM past_invoices
+             WHERE (?1 IS NULL OR customer_code = ?1) AND closing_date BETWEEN ?2 AND ?3
+             ORDER BY 4 DESC, 1, 2 DESC LIMIT ?4"
         }
         "payment" => {
             "SELECT 'payment', p.id, p.number, p.date, p.customer_code, i.customer_name, p.amount,
                     CASE WHEN p.fee > 0 THEN '手数料 ' || p.fee || ' 円' ELSE '' END, 0
              FROM payments p JOIN invoices i ON i.id = p.invoice_id
              WHERE (?1 IS NULL OR p.customer_code = ?1) AND p.date BETWEEN ?2 AND ?3
-             ORDER BY p.date DESC, p.id DESC LIMIT ?4"
+             UNION ALL
+             SELECT 'past_payment', id, number, date, customer_code, customer_name, amount,
+                    method || CASE WHEN fee > 0 THEN '　手数料 ' || fee || ' 円' ELSE '' END, 0
+             FROM past_payments
+             WHERE (?1 IS NULL OR customer_code = ?1) AND date BETWEEN ?2 AND ?3
+             ORDER BY 4 DESC, 1, 2 DESC LIMIT ?4"
         }
         _ => return Err("伝票の種類が正しくありません".into()),
     };
@@ -168,7 +184,8 @@ pub fn sales(
     let mut stmt = conn
         .prepare(
             "SELECT n.id, n.number, n.date, n.customer_name, n.subtotal, n.tax, n.total,
-                    CASE WHEN n.invoice_id IS NULL THEN 'まだ請求していない'
+                    CASE WHEN n.settled THEN '締め済み（販売らくだ）'
+                         WHEN n.invoice_id IS NULL THEN 'まだ請求していない'
                          WHEN p.id IS NULL THEN '未入金' ELSE '入金済み' END
              FROM delivery_notes n LEFT JOIN payments p ON p.invoice_id = n.invoice_id
              WHERE (?1 IS NULL OR n.customer_code = ?1) AND n.date BETWEEN ?2 AND ?3
@@ -356,6 +373,11 @@ mod tests {
         assert_eq!(
             (r.from.as_str(), r.to.as_str()),
             ("2026-01-01", "2026-12-31")
+        );
+        let r = preset(d("2026-12-08"), "last_year").unwrap();
+        assert_eq!(
+            (r.from.as_str(), r.to.as_str()),
+            ("2025-01-01", "2025-12-31")
         );
         assert!(preset(d("2026-12-08"), "x").is_err());
     }

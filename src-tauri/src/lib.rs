@@ -13,6 +13,7 @@ mod ledger;
 mod maintenance;
 mod money;
 mod numbering;
+mod past;
 mod payment;
 mod print;
 mod settings;
@@ -263,6 +264,9 @@ pub fn run() {
             commands::product_history,
             commands::import_pick_file,
             commands::import_ledger,
+            commands::past_pick_files,
+            commands::past_import,
+            commands::past_invoice_load,
             commands::reviews_list,
             commands::review_resolve,
             commands::products_all,
