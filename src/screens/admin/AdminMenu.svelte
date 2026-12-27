@@ -184,9 +184,7 @@
 
 <style>
   main {
-    max-width: 960px;
-    margin: 32px auto;
-    padding: 0 32px 48px;
+    --w: 960px;
   }
   .info {
     display: flex;

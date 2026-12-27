@@ -165,7 +165,7 @@
     <div class="who">得意先：<strong>{customer.customer_name} {customer.honorific}</strong></div>
   {/if}
 
-  <main>
+  <main class="fill">
     {#if step === 1}
       {#if customers === null}
         <p>読みこんでいます…</p>
@@ -207,6 +207,7 @@
     {:else if step === 3 && invoice}
       <div class="columns">
         <section class="stack">
+          <div class="stack fields">
           <div class="card bill">
             <div class="name">{invoiceTitle(invoice)}{#if invoice.number}　No. {invoice.number}{/if}</div>
             <div class="sum"><span>請求額</span><span class="money">{yen(invoice.total)} 円</span></div>
@@ -239,6 +240,7 @@
                 amountEdited = true
               }}>金額を変える</button
             >
+          </div>
           </div>
           {#if diff !== 0}
             <p class="msg-error">請求額より {yen(Math.abs(diff))} 円 {diff < 0 ? '少ない' : '多い'}です。</p>
@@ -301,15 +303,12 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .who {
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   .hint {
-    margin: 0 0 12px;
+    margin: 0;
   }
   .empty {
     max-width: 1100px;
@@ -319,7 +318,10 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    max-height: calc(100vh - 260px);
+    align-content: start;
+    grid-auto-rows: max-content;
+    flex: 0 1 auto;
+    min-height: 120px;
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -331,8 +333,8 @@
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: 20px;
-    min-height: 110px;
-    padding: 16px 28px;
+    min-height: 96px;
+    padding: var(--card-y) 28px;
     border: none;
     border-radius: var(--radius);
     background: var(--card);
@@ -366,12 +368,21 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 36px;
-    align-items: start;
+  }
+  /* 「登録する」はいつも下に見えている。上の欄だけが動く */
+  .fields {
+    gap: var(--gap-s);
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .fields > * {
+    flex-shrink: 0;
   }
   .bill {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0;
+    padding-block: var(--field-y);
     background: var(--card-strong);
   }
   .sum {
@@ -384,25 +395,30 @@
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 4px 20px;
-    padding: 14px 24px;
+    gap: 0 20px;
+    padding: var(--field-y) 24px;
+    line-height: 1.3;
   }
   .field .label {
     grid-column: 1;
     margin: 0;
   }
   .field .value {
+    white-space: nowrap;
     grid-column: 1;
     font-size: 32px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .field .value.big {
-    font-size: 48px;
+    font-size: var(--fs-grand);
+    line-height: 1.15;
   }
   .field .btn {
     grid-column: 2;
     grid-row: 1 / span 2;
+    padding-inline: 16px;
+    white-space: nowrap;
     background: #fff;
   }
   .field.strong {
@@ -413,13 +429,12 @@
   }
   .msg-error {
     margin: 0;
+    line-height: 1.2;
     font-size: 28px;
     font-weight: 700;
   }
   .done {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 32px;
+    --w: 1100px;
   }
   .result {
     display: flex;

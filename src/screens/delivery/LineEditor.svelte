@@ -47,17 +47,20 @@
   }
 </script>
 
-<div class="editor">
+{#snippet head()}
   <div class="card head">
     <div class="name">
       {#if start.product_code}<span class="code">{start.product_code}</span>{/if}
       {start.name}
     </div>
   </div>
+{/snippet}
 
+<div class="editor">
   {#if stage === 'price'}
     <div class="body">
       <div class="side stack">
+        {@render head()}
         {#if askPrice && start.kind === 'manual'}
           <p class="attention">単価を入れてください。</p>
         {:else if askPrice}
@@ -73,7 +76,8 @@
   {:else}
     <div class="body">
       <div class="side stack">
-        <div class="card soft">
+        {@render head()}
+        <div class="card soft price">
           <div class="label">単価（税抜）</div>
           <div class="money">{yen(price)} 円{start.unit ? `／${start.unit}` : ''}</div>
           <button class="btn small" onclick={() => (stage = 'price')}>単価を変える</button>
@@ -97,13 +101,12 @@
 <style>
   .editor {
     max-width: 1500px;
+    width: 100%;
     margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
   }
   .head .name {
-    font-size: 36px;
+    font-size: var(--fs-title);
+    line-height: 1.3;
     font-weight: 700;
   }
   .code {
@@ -111,7 +114,7 @@
   }
   .body {
     display: grid;
-    grid-template-columns: 1fr 520px;
+    grid-template-columns: minmax(0, 1fr) var(--keypad-w);
     gap: 32px;
     align-items: start;
   }
@@ -124,12 +127,22 @@
     background: var(--card);
   }
   .money.big {
-    font-size: 48px;
+    font-size: var(--fs-grand);
+    line-height: 1.2;
   }
   .small {
     min-height: 64px;
     font-size: 24px;
-    margin-top: 8px;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .price {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .soft .label {
+    margin: 0;
   }
   .note {
     font-size: 28px;

@@ -49,7 +49,7 @@
   }
 </script>
 
-<main>
+<main class="fill">
   <div class="columns">
     <section class="stack">
       <div class="card head">
@@ -95,27 +95,25 @@
 </main>
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 36px;
-    align-items: start;
   }
   .head .to {
-    font-size: 36px;
+    font-size: var(--fs-title);
     font-weight: 700;
   }
   .list {
-    gap: 12px;
-    max-height: calc(100vh - 400px);
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 100px;
     overflow-y: auto;
     padding-right: 8px;
   }
   .line {
-    padding: 14px 22px;
+    flex-shrink: 0;
+    padding: var(--card-y) 22px;
   }
   .line .name {
     font-weight: 700;
@@ -141,7 +139,7 @@
     font-weight: 700;
   }
   .grand {
-    font-size: 56px;
+    font-size: var(--fs-grand);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

@@ -163,7 +163,8 @@
 
   {#if open}
     {@const s = open.slip}
-    <main class="detail">
+    <main class="fill">
+    <div class="columns">
       <section class="stack">
         <div class="card head">
           <div class="to">{s.customer_name}</div>
@@ -220,7 +221,7 @@
           </div>
         {/if}
         {#if blocked}
-          <div class="card warn">
+          <div class="card warn" {@attach (el) => el.scrollIntoView({ block: 'nearest' })}>
             この納品書は請求済み（合計請求書に入っています）です。<br />
             直すには、<strong>先に締めを取り消す必要があります</strong>。<br />
             管理者メニューの「締め・入金の取り消し」から取り消してください。
@@ -233,6 +234,7 @@
           <p class={status.ok ? 'msg-ok' : status.busy ? '' : 'msg-error'}>{status.text}</p>
         {/if}
       </section>
+    </div>
     </main>
   {:else if step === 1}
     <main class="kinds stack">
@@ -269,7 +271,7 @@
       }}
     />
   {:else}
-    <main>
+    <main class="fill">
       {#if error}<p class="msg-error">{error}</p>{/if}
       {#if slips === null}
         {#if !error}<p>さがしています…</p>{/if}
@@ -311,31 +313,26 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .who {
     display: flex;
     gap: 40px;
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   .kinds {
-    max-width: 1000px;
-    margin: 0 auto;
+    --w: 1000px;
   }
   .lead {
     font-size: 30px;
     margin: 0;
   }
   .hint {
-    margin: 0 0 12px;
+    margin: 0;
   }
   .period-sum {
     display: flex;
     align-items: baseline;
     gap: 32px;
-    margin-bottom: 12px;
     background: var(--card-strong);
   }
   .period-sum .label {
@@ -344,7 +341,8 @@
   }
   .period-total {
     margin-left: auto;
-    font-size: 56px;
+    font-size: var(--fs-grand);
+    line-height: 1.2;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -354,8 +352,9 @@
   .list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    max-height: calc(100vh - 420px);
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 120px;
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -364,8 +363,9 @@
     grid-template-columns: 340px 1fr auto;
     align-items: center;
     gap: 20px;
-    min-height: 96px;
-    padding: 12px 28px;
+    flex-shrink: 0;
+    min-height: 84px;
+    padding: 8px 28px;
     border: none;
     border-radius: var(--radius);
     background: var(--card);
@@ -398,24 +398,25 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .detail {
+  .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 36px;
-    align-items: start;
   }
   .head .to {
-    font-size: 36px;
+    font-size: var(--fs-title);
     font-weight: 700;
   }
   .lines {
-    gap: 10px;
-    max-height: calc(100vh - 420px);
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 100px;
     overflow-y: auto;
     padding-right: 8px;
   }
   .line {
-    padding: 12px 22px;
+    flex-shrink: 0;
+    padding: var(--card-y) 22px;
   }
   .line .name {
     font-weight: 700;
@@ -448,7 +449,7 @@
     font-weight: 700;
   }
   .grand {
-    font-size: 52px;
+    font-size: var(--fs-grand);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

@@ -115,9 +115,7 @@
 
 <style>
   main {
-    max-width: 1200px;
-    margin: 24px auto;
-    padding: 0 32px 48px;
+    --w: 1200px;
   }
   p {
     margin: 0;

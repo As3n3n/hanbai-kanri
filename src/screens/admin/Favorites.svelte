@@ -66,9 +66,7 @@
 
 <style>
   main {
-    max-width: 1000px;
-    margin: 24px auto;
-    padding: 0 32px 48px;
+    --w: 1000px;
   }
   p {
     margin: 0;
@@ -78,6 +76,12 @@
     align-items: center;
     gap: 16px;
     padding: 12px 20px;
+  }
+  /* 下の一覧が長くても「保存する」はいつも見えている */
+  main > .primary {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
   }
   .no {
     font-size: 32px;

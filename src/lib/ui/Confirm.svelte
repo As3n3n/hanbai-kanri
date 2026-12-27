@@ -41,12 +41,13 @@
     align-items: center;
     justify-content: center;
     z-index: 100;
-    padding: 32px;
+    padding: var(--pad-y) var(--pad-x);
   }
   .box {
     background: var(--bg);
     border-radius: var(--radius);
-    padding: 40px;
+    padding: var(--box-pad);
+    max-height: 100%;
     width: min(920px, 100%);
   }
   h2 {
@@ -54,11 +55,14 @@
     margin: 0;
   }
   .what {
+    min-height: 0;
+    overflow-y: auto;
     font-size: 32px;
     font-weight: 700;
     background: var(--card-strong);
   }
   .buttons {
+    flex-shrink: 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;

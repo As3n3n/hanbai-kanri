@@ -123,12 +123,10 @@
 
 <style>
   main {
-    max-width: 1200px;
-    margin: 24px auto;
-    padding: 0 32px 48px;
+    --w: 1200px;
   }
   .edit {
-    max-width: 1400px;
+    --w: 1400px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 36px;

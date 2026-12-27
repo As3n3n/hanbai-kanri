@@ -13,12 +13,10 @@
 
 <style>
   main {
-    max-width: 960px;
-    margin: 40px auto;
-    padding: 0 32px;
+    --w: 960px;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: var(--gap);
   }
   p {
     margin: 0;

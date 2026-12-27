@@ -77,7 +77,8 @@
   .keypad {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-s);
+    width: 100%;
     max-width: 520px;
   }
   .field {
@@ -98,10 +99,10 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: var(--gap-s);
   }
   .key {
-    min-height: 88px;
+    min-height: var(--key-h);
     font-size: 40px;
     padding: 0;
   }
@@ -112,6 +113,10 @@
     display: grid;
     grid-template-columns: 1fr 1.4fr;
     gap: 12px;
+  }
+  .row .btn {
+    padding-inline: 8px;
+    white-space: nowrap;
   }
   .enter {
     font-size: 32px;

@@ -121,7 +121,7 @@
   }
 </script>
 
-<main>
+<main class:fill={mode.kind === 'main'}>
   {#if mode.kind === 'edit'}
     <LineEditor
       initial={mode.line}
@@ -172,7 +172,7 @@
     </div>
   {:else}
     <div class="columns">
-      <section class="entry stack">
+      <section class="entry">
         <label>
           <span class="label">商品番号</span>
           <span class="code-row">
@@ -196,9 +196,11 @@
             {/each}
           </div>
         {/if}
+        <div class="stack ways">
         <button class="btn" onclick={() => (mode = { kind: 'pick' })}>番号を忘れたとき（一覧から選ぶ）</button>
         <button class="btn" onclick={() => ((error = ''), (mode = { kind: 'manual' }))}>台帳にない商品を書く</button>
         <button class="btn" onclick={() => (mode = { kind: 'memo', index: null, text: '' })}>メモ行を追加</button>
+        </div>
       </section>
 
       <section class="lines">
@@ -262,14 +264,10 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
     gap: 36px;
-    align-items: start;
   }
   .code-row {
     display: flex;
@@ -282,30 +280,44 @@
   .code-row .btn {
     min-width: 160px;
   }
-  .candidates {
-    gap: 12px;
-  }
+  .entry,
   .lines {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap);
+    min-height: 0;
+  }
+  /* 候補が出ても、下の 3 つのボタンは動かない */
+  .candidates {
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 72px;
+    overflow-y: auto;
+  }
+  .candidates > :global(*) {
+    flex-shrink: 0;
+  }
+  .ways {
+    flex-shrink: 0;
+    margin-top: auto;
   }
   h2 {
     font-size: 30px;
     margin: 0;
   }
   .list {
-    gap: 14px;
-    max-height: calc(100vh - 470px);
-    min-height: 120px;
+    gap: var(--gap-s);
+    flex: 1 1 0;
+    min-height: 100px;
     overflow-y: auto;
     padding-right: 8px;
   }
   .line {
+    flex-shrink: 0;
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 4px 16px;
-    padding: 16px 20px;
+    padding: var(--card-y) 20px;
   }
   .line .title,
   .line .memo {
@@ -326,9 +338,8 @@
     grid-column: 2;
     grid-row: 1 / span 3;
     display: flex;
-    flex-direction: column;
     gap: 10px;
-    justify-content: center;
+    align-items: center;
   }
   .small {
     min-height: 64px;

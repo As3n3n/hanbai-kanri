@@ -55,9 +55,7 @@
 
 <style>
   main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 32px;
+    --w: 1100px;
   }
   .saved {
     font-size: 36px;

@@ -29,8 +29,9 @@
   header {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     gap: 28px;
-    padding: 20px 32px;
+    padding: var(--head-y) var(--pad-x);
     background: var(--card);
   }
   h1 {
@@ -43,7 +44,9 @@
   }
   .step {
     font-size: 30px;
-    padding: 8px 24px;
+    line-height: 1.3;
+    white-space: nowrap;
+    padding: 6px 24px;
     background: #fff;
     border-radius: var(--radius);
   }

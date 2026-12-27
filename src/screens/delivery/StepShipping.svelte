@@ -120,12 +120,10 @@
 
 <style>
   main {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+    --w: 1000px;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--gap);
   }
   .lead {
     font-size: 32px;
@@ -134,7 +132,7 @@
   }
   .edit {
     display: grid;
-    grid-template-columns: 1fr 520px;
+    grid-template-columns: minmax(0, 1fr) var(--keypad-w);
     gap: 32px;
   }
   .result {

@@ -71,9 +71,7 @@
 
 <style>
   main {
-    max-width: 800px;
-    margin: 40px auto;
-    padding: 0 32px;
+    --w: 800px;
   }
   p {
     margin: 0;

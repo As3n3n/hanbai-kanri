@@ -59,12 +59,10 @@
 
 <style>
   main {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 48px 32px;
+    --w: 1000px;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: var(--gap);
   }
   h1 {
     font-size: 48px;

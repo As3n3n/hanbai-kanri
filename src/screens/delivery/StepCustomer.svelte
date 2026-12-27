@@ -80,7 +80,7 @@
   }
 </script>
 
-<main>
+<main class:fill={!showAll && !adding && !writing}>
   {#if error}<p class="msg-error">{error}</p>{/if}
   {#if loaded && all.length === 0 && !query}
     <div class="card">
@@ -134,7 +134,7 @@
     {#if onAll}
       <button class="btn big primary all" onclick={onAll}>全部の得意先</button>
     {/if}
-    <div class="favorites">
+    <div class="favorites" style:--rows={Math.ceil(favorites.length / 2)}>
       {#each favorites as c (c.code)}
         <button class="btn big fav" onclick={() => onPick(c)}>
           <span class="name">{c.name}</span>
@@ -196,31 +196,33 @@
     margin-top: 12px;
   }
   main {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+    --w: 1100px;
   }
   .lead {
     font-size: 30px;
-    margin: 0 0 16px;
+    margin: 0;
   }
   .favorites {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    /* 段の高さは 72〜128px。画面が低いときは、はみ出さずに低くなる */
+    grid-auto-rows: minmax(72px, 1fr);
+    flex: 1 1 0;
+    min-height: min-content;
+    max-height: calc(var(--rows) * 128px + (var(--rows) - 1) * var(--gap));
+    gap: var(--gap);
   }
   .fav {
-    min-height: 128px;
+    min-height: 72px;
+    line-height: 1.25;
     font-size: 36px;
   }
   .other {
-    margin-top: 28px;
     width: 100%;
     background: var(--card);
   }
   .all {
     width: 100%;
-    margin-bottom: 20px;
   }
   .row2 {
     display: grid;
@@ -229,12 +231,18 @@
   }
   .search {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
-    gap: 20px;
-    margin-bottom: 20px;
+    gap: var(--gap);
+    position: sticky;
+    top: calc(-1 * var(--pad-y));
+    z-index: 1;
+    background: var(--bg);
+    padding-bottom: var(--gap);
   }
   .grow {
     flex: 1;
+    min-width: 280px;
   }
   .row {
     justify-content: space-between;

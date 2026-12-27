@@ -129,7 +129,7 @@
 {:else if step === 2}
   <PeriodPicker onPick={show} />
 {:else}
-  <main>
+  <main class="fill">
     {#if error}<p class="msg-error">{error}</p>{/if}
     {#if mode === 'customer'}
       {#if !report}
@@ -211,19 +211,18 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .who {
     display: flex;
     gap: 40px;
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   .tools {
-    max-width: 1100px;
-    margin: 20px auto 0;
-    padding: 0 32px;
+    max-width: calc(1100px + 2 * var(--pad-x));
+    width: 100%;
+    flex-shrink: 0;
+    margin: var(--pad-y) auto 0;
+    padding: 0 var(--pad-x);
   }
   .tools .btn {
     width: 100%;
@@ -239,7 +238,7 @@
     background: var(--card-strong);
   }
   .grand {
-    font-size: 64px;
+    font-size: var(--fs-grand);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
@@ -253,10 +252,9 @@
     font-weight: 700;
   }
   .list {
-    margin-top: 20px;
-    gap: 12px;
-    max-height: calc(100vh - 560px);
-    min-height: 200px;
+    gap: var(--gap-s);
+    flex: 1 1 0;
+    min-height: 180px;
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -265,7 +263,7 @@
     margin: 8px 0 0;
   }
   .note {
-    padding: 14px 22px;
+    padding: var(--card-y) 22px;
   }
   .nh {
     display: flex;

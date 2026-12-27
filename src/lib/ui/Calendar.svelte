@@ -67,7 +67,8 @@
   .calendar {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: var(--gap-s);
+    width: 100%;
     max-width: 900px;
   }
   .head {
@@ -77,16 +78,22 @@
     gap: 16px;
   }
   .title {
-    font-size: 40px;
+    font-size: var(--fs-money);
     font-weight: 700;
     text-align: center;
+    white-space: nowrap;
   }
   .grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 10px;
+    gap: var(--day-gap);
+  }
+  .head .btn {
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   .week {
+    line-height: 1.3;
     text-align: center;
     font-weight: 700;
   }
@@ -98,7 +105,8 @@
     color: var(--primary);
   }
   .day {
-    min-height: 80px;
+    min-height: var(--day-h);
+    padding: 0;
     font-size: 34px;
     font-weight: 700;
     border-radius: var(--radius);

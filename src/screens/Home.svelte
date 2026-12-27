@@ -32,7 +32,7 @@
   })
 </script>
 
-<main>
+<main class="fill">
   <h1>販売管理</h1>
   <div class="columns">
     <nav class="stack">
@@ -49,6 +49,7 @@
       {/each}
     </nav>
 
+    <div class="right">
     <section class="card unpaid">
       <h2>未入金</h2>
       {#if unpaid === null}
@@ -71,29 +72,36 @@
         </ul>
       {/if}
     </section>
-  </div>
-  <div class="admin">
-    <button class="btn" onclick={() => go('admin')}>管理者メニュー</button>
+    <button class="btn admin" onclick={() => go('admin')}>管理者メニュー</button>
+    </div>
   </div>
 </main>
 
 <style>
   main {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding: 32px 32px 120px;
+    --w: 1600px;
   }
   h1 {
-    font-size: 40px;
-    margin: 0 0 28px;
+    font-size: var(--fs-money);
+    line-height: 1.3;
+    margin: 0;
   }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
     gap: 36px;
-    align-items: start;
+  }
+  /* ボタンは画面の高さを等分する。順番と左の位置はどの大きさでも同じ */
+  nav {
+    min-height: 0;
   }
   nav .btn {
+    flex: 1 1 0;
+    min-height: 64px;
+    max-height: 104px;
+    padding-block: 0;
+    line-height: 1.1;
+    text-align: left;
     justify-content: space-between;
     padding-left: 48px;
     gap: 20px;
@@ -110,7 +118,14 @@
     background: #fff;
     color: var(--text);
   }
+  .right {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-height: 0;
+  }
   .unpaid {
+    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -133,7 +148,7 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    max-height: calc(100vh - 420px);
+    min-height: 0;
     overflow-y: auto;
   }
   li {
@@ -156,11 +171,9 @@
   }
   /* 右下に控えめに置く（高さ 64px 以上・文字ラベルは守る） */
   .admin {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-  }
-  .admin .btn {
+    flex-shrink: 0;
+    margin-top: auto;
+    align-self: flex-end;
     min-height: 64px;
     font-size: 24px;
     font-weight: 400;

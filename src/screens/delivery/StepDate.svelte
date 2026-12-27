@@ -23,37 +23,49 @@
   let picking = $state<'date' | 'due' | 'valid' | null>(null)
 </script>
 
-<main>
+<main class:wide={picking !== null}>
   {#if picking === 'date'}
-    <p class="lead">{what}の日付を押してください</p>
-    <Calendar
-      value={date}
-      onPick={(d) => {
-        date = d
-        picking = null
-      }}
-    />
-    <button class="btn cancel" onclick={() => (picking = null)}>変えずにもどる</button>
+    <div class="cal-layout">
+      <div class="cal-side">
+        <p class="lead">{what}の日付を押してください</p>
+        <button class="btn" onclick={() => (picking = null)}>変えずにもどる</button>
+      </div>
+      <Calendar
+        value={date}
+        onPick={(d) => {
+          date = d
+          picking = null
+        }}
+      />
+    </div>
   {:else if picking === 'due'}
-    <p class="lead">納品期日を押してください</p>
-    <Calendar
-      value={dueDate ?? date}
-      onPick={(d) => {
-        dueDate = d
-        picking = null
-      }}
-    />
-    <button class="btn cancel" onclick={() => (picking = null)}>変えずにもどる</button>
+    <div class="cal-layout">
+      <div class="cal-side">
+        <p class="lead">納品期日を押してください</p>
+        <button class="btn" onclick={() => (picking = null)}>変えずにもどる</button>
+      </div>
+      <Calendar
+        value={dueDate ?? date}
+        onPick={(d) => {
+          dueDate = d
+          picking = null
+        }}
+      />
+    </div>
   {:else if picking === 'valid'}
-    <p class="lead">有効期限を押してください</p>
-    <Calendar
-      value={validUntil ?? date}
-      onPick={(d) => {
-        validUntil = d
-        picking = null
-      }}
-    />
-    <button class="btn cancel" onclick={() => (picking = null)}>変えずにもどる</button>
+    <div class="cal-layout">
+      <div class="cal-side">
+        <p class="lead">有効期限を押してください</p>
+        <button class="btn" onclick={() => (picking = null)}>変えずにもどる</button>
+      </div>
+      <Calendar
+        value={validUntil ?? date}
+        onPick={(d) => {
+          validUntil = d
+          picking = null
+        }}
+      />
+    </div>
   {:else}
     <div class="card item">
       <div>
@@ -94,12 +106,10 @@
 
 <style>
   main {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+    --w: 1000px;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--gap);
   }
   .lead {
     font-size: 30px;
@@ -112,7 +122,7 @@
     gap: 24px;
   }
   .value {
-    font-size: 44px;
+    font-size: var(--fs-money);
     font-weight: 700;
   }
   .buttons {
@@ -120,9 +130,9 @@
     gap: 16px;
   }
   .next {
-    margin-top: 16px;
+    flex-shrink: 0;
   }
-  .cancel {
-    max-width: 900px;
+  .wide {
+    --w: 1300px;
   }
 </style>

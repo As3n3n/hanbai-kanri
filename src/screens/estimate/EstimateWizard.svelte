@@ -211,13 +211,11 @@
   .who {
     display: flex;
     gap: 40px;
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   .memo {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+    --w: 1100px;
   }
   .area {
     min-height: 200px;

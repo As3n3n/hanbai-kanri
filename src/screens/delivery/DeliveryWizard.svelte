@@ -175,7 +175,7 @@
   .who {
     display: flex;
     gap: 40px;
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
     background: var(--bg);
   }

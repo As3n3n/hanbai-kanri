@@ -88,9 +88,7 @@
 
 <style>
   main {
-    max-width: 1000px;
-    margin: 24px auto;
-    padding: 0 32px 48px;
+    --w: 1000px;
   }
   p {
     margin: 0 0 8px;

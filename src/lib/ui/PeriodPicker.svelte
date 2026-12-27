@@ -34,9 +34,11 @@
   }
 </script>
 
-<div class="stack period">
+<main class="stack">
   {#if error}<p class="msg-error">{error}</p>{/if}
   {#if custom}
+    <div class="cal-layout">
+    <div class="cal-side">
     <p class="lead">
       {#if custom.picking === 'from'}
         いつから？（はじめの日を押してください）
@@ -44,10 +46,12 @@
         {jpDate(custom.from ?? today(), false)} から、いつまで？（おわりの日を押してください）
       {/if}
     </p>
-    {#key custom.picking}
-      <Calendar value={custom.from ?? today()} onPick={pickDay} />
-    {/key}
-    <button class="btn" onclick={() => (custom = null)}>やめる</button>
+      <button class="btn" onclick={() => (custom = null)}>やめる</button>
+    </div>
+      {#key custom.picking}
+        <Calendar value={custom.from ?? today()} onPick={pickDay} />
+      {/key}
+    </div>
   {:else}
     <p class="lead">いつの分を見ますか？</p>
     {#each presets as p (p.key)}
@@ -55,13 +59,17 @@
     {/each}
     <button class="btn big" onclick={() => (custom = { from: null, picking: 'from' })}>期間を指定する</button>
   {/if}
-</div>
+</main>
 
 <style>
-  .period {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+  main {
+    --w: 1300px;
+  }
+  main > .btn,
+  main > .lead {
+    width: 100%;
+    max-width: 936px;
+    align-self: center;
   }
   .lead {
     font-size: 30px;

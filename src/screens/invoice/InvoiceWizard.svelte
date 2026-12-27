@@ -97,7 +97,7 @@
     <div class="who">締め日：<strong>{jpDate(period.closing_date)}</strong></div>
   {/if}
 
-  <main>
+  <main class:fill={step > 1}>
     {#if step === 1}
       {#if period}
         <div class="period stack">
@@ -195,11 +195,8 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .who {
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   .period {
@@ -210,7 +207,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 28px 36px;
+    padding: var(--card-y) 36px;
   }
   .closing .date {
     font-size: 56px;
@@ -219,8 +216,7 @@
   .closing .range {
     font-size: 30px;
   }
-  .sub,
-  .hint {
+  .sub {
     margin: 0;
   }
   .row2 {
@@ -248,13 +244,16 @@
     min-width: 220px;
   }
   .hint {
-    margin: 12px 0;
+    margin: 0;
   }
   .cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    max-height: calc(100vh - 430px);
+    align-content: start;
+    grid-auto-rows: max-content;
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 120px;
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -264,8 +263,8 @@
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 20px;
-    min-height: 120px;
-    padding: 16px 24px;
+    min-height: 104px;
+    padding: var(--card-y) 24px;
     border: none;
     border-radius: var(--radius);
     background: var(--card);
@@ -323,17 +322,15 @@
   }
   .next {
     width: 100%;
-    margin-top: 20px;
+    flex-shrink: 0;
   }
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: 36px;
-    align-items: start;
   }
   .list {
-    gap: 12px;
-    max-height: calc(100vh - 260px);
+    gap: var(--gap-s);
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -341,7 +338,8 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 16px 24px;
+    flex-shrink: 0;
+    padding: var(--card-y) 24px;
   }
   .nums {
     display: flex;
@@ -374,7 +372,7 @@
     font-weight: 700;
   }
   .grand {
-    font-size: 56px;
+    font-size: var(--fs-grand);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }

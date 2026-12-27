@@ -23,13 +23,85 @@
 
   --radius: 18px;
   --gap: 20px;
+  --gap-s: 14px;
+
+  /* 画面の高さで変わる寸法（下の @media）。広い画面の値 */
+  --pad-x: 32px;
+  --pad-y: 24px;
+  --head-y: 20px;
+  --who-y: 12px;
+  --card-y: 20px;
+  --field-y: 14px;
+  --box-pad: 40px;
+  --btn-h: 80px;
+  --btn-big-h: 104px;
+  --key-h: 88px;
+  --keypad-w: 520px;
+  --day-h: 80px;
+  --day-gap: 10px;
+  --fs-grand: 56px;
+  --lh: 1.6;
 
   font-family: 'BIZ UDGothic', 'BIZ UDゴシック', 'Yu Gothic UI', 'Meiryo', sans-serif;
   font-size: var(--fs-body);
-  line-height: 1.6;
+  line-height: var(--lh);
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * 画面の高さに合わせて、余白とボタンの高さだけを詰める。
+ * 並び順・左右の位置は変えない。文字は本文 22px 以上・ボタン 24px 以上・ボタンの高さ 64px 以上を守る。
+ * 高さは Windows の表示倍率とアプリの拡大率をかけたあとの値
+ * （例：1920×1080 を 125% で使うと、アプリの中は およそ 1536×780）
+ */
+@media (max-height: 940px) {
+  :root {
+    --gap: 14px;
+    --gap-s: 10px;
+    --pad-y: 14px;
+    --head-y: 10px;
+    --who-y: 6px;
+    --card-y: 12px;
+    --field-y: 4px;
+    --box-pad: 28px;
+    --btn-h: 68px;
+    --btn-big-h: 80px;
+    --key-h: 72px;
+    --keypad-w: 500px;
+    --day-h: 60px;
+    --day-gap: 8px;
+    --fs-title: 34px;
+    --fs-money: 38px;
+    --fs-grand: 50px;
+    --lh: 1.45;
+  }
+}
+@media (max-height: 700px) {
+  :root {
+    --gap: 8px;
+    --gap-s: 6px;
+    --pad-x: 24px;
+    --pad-y: 8px;
+    --head-y: 6px;
+    --who-y: 2px;
+    --card-y: 8px;
+    --field-y: 4px;
+    --box-pad: 20px;
+    --btn-h: 64px;
+    --btn-big-h: 68px;
+    --key-h: 64px;
+    --keypad-w: 460px;
+    --day-h: 48px;
+    --day-gap: 6px;
+    --fs-body: 22px;
+    --fs-button: 26px;
+    --fs-title: 30px;
+    --fs-money: 34px;
+    --fs-grand: 42px;
+    --lh: 1.35;
+  }
 }
 
 *,
@@ -41,8 +113,55 @@
 html,
 body {
   margin: 0;
-  min-height: 100%;
+  height: 100%;
   background: var(--bg);
+}
+
+/* ---- 画面の骨組み：上の帯は動かさず、main の中だけがスクロールする ---- */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+main {
+  /* --w は中身の幅の上限（各画面で決める）。余白で中央に寄せ、スクロールバーは画面の右端に出す */
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  padding: var(--pad-y) max(var(--pad-x), calc((100% - var(--w, 100000px)) / 2));
+}
+main > * {
+  flex-shrink: 0;
+}
+/* 中身を画面の高さに収める画面。長くなる一覧だけがスクロールし、ボタンはいつも見えている */
+main.fill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+main.fill > .columns {
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+main.fill > .columns > section {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* カレンダーと、その横の案内・「もどる」 */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: 32px;
+  align-items: start;
+}
+.cal-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
 }
 
 /* 線は一切使わない */
@@ -64,7 +183,8 @@ textarea {
 /* キーボード操作時の目印は細線ではなく太い黄色の帯 */
 :focus-visible {
   outline: 6px solid var(--focus);
-  outline-offset: 4px;
+  /* 内側に出す（スクロールする枠の端で切れないように） */
+  outline-offset: -6px;
 }
 
 /* ---- ボタン ---- */
@@ -73,8 +193,9 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 16px;
-  min-height: 80px;
-  padding: 12px 32px;
+  min-height: var(--btn-h);
+  padding: 8px 28px;
+  line-height: 1.3;
   font-size: var(--fs-button);
   font-weight: 700;
   border-radius: var(--radius);
@@ -98,7 +219,7 @@ textarea {
   color: #fff;
 }
 .btn.big {
-  min-height: 104px;
+  min-height: var(--btn-big-h);
   font-size: 32px;
 }
 .btn:disabled {
@@ -110,15 +231,15 @@ textarea {
 .card {
   background: var(--card);
   border-radius: var(--radius);
-  padding: 24px 28px;
+  padding: var(--card-y) 28px;
 }
 
 /* ---- 入力欄（線ではなく背景色で欄を示す） ---- */
 .input {
   display: block;
   width: 100%;
-  min-height: 80px;
-  padding: 12px 24px;
+  min-height: var(--btn-h);
+  padding: 8px 24px;
   font-size: 32px;
   background: var(--card);
   border-radius: var(--radius);
@@ -128,7 +249,7 @@ textarea {
   display: block;
   font-size: var(--fs-body);
   font-weight: 700;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .money {

@@ -93,6 +93,11 @@
     display: flex;
     align-items: flex-end;
     gap: 20px;
+    position: sticky;
+    top: calc(-1 * var(--pad-y));
+    z-index: 1;
+    background: var(--bg);
+    padding-bottom: var(--gap-s);
   }
   .grow {
     flex: 1;

@@ -104,9 +104,7 @@ ${dir}` }
 
 <style>
   main {
-    max-width: 1100px;
-    margin: 24px auto;
-    padding: 0 32px 48px;
+    --w: 1100px;
   }
   p {
     margin: 0;

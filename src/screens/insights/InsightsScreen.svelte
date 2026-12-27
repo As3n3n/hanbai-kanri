@@ -118,7 +118,7 @@
 {:else if mode === 'customer' && step === 2}
   <StepCustomer lead="どのお得意様の傾向を見ますか？" onPick={(c) => showCustomer(c.code)} />
 {:else}
-  <main>
+  <main class:fill={mode === 'sellers'}>
     {#if error}<p class="msg-error">{error}</p>{/if}
 
     {#if mode === 'hints'}
@@ -248,23 +248,18 @@
 {/if}
 
 <style>
-  main {
-    padding: 20px 32px 40px;
-  }
   .menu {
-    max-width: 1000px;
-    margin: 0 auto;
-    padding: 24px 32px 48px;
+    --w: 1000px;
   }
   .lead {
     font-size: 30px;
     margin: 0;
   }
   .hint {
-    margin: 0 0 12px;
+    margin: 0;
   }
   .who {
-    padding: 12px 32px;
+    padding: var(--who-y) var(--pad-x);
     font-size: 26px;
   }
   h2 {
@@ -302,8 +297,9 @@
     color: var(--danger);
   }
   .list {
-    gap: 12px;
-    max-height: calc(100vh - 300px);
+    gap: var(--gap-s);
+    flex: 0 1 auto;
+    min-height: 120px;
     overflow-y: auto;
     padding-right: 8px;
   }
@@ -345,7 +341,7 @@
     background: var(--card-strong);
   }
   .grand {
-    font-size: 56px;
+    font-size: var(--fs-grand);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
